@@ -4,7 +4,7 @@ import { storage } from '../storage.js';
 export class SkinRenderer {
   drawPlayer(ctx, state, side, punch, overT, clock) {
     const { TX, TW, GY } = CONFIG.CANVAS;
-    const px = TX + side * (TW / 2 + 22);
+    const px = TX + side * (TW / 2 + 24);
     const facing = -side;
 
     ctx.save();
@@ -13,17 +13,23 @@ export class SkinRenderer {
 
     const skinId = storage.profile.equippedSkin || 'crimson_shinobi';
     const skinDef = CONFIG.SKINS.find(s => s.id === skinId) || CONFIG.SKINS[0];
-    const { colors } = skinDef;
 
     const isDead = state === 'over';
     const flash = isDead && Math.floor(overT * 14) % 2 === 0;
 
-    // Idle breathing bob
-    const idleY = state === 'play' ? Math.sin(clock * 6) * 1.5 : 0;
+    // 3D Idle Breathing Bob
+    const idleY = state === 'play' ? Math.sin(clock * 5) * 1.8 : 0;
+    const breathScaleX = state === 'play' ? 1 + Math.sin(clock * 5) * 0.02 : 1;
+    const breathScaleY = state === 'play' ? 1 - Math.sin(clock * 5) * 0.02 : 1;
+
+    // 1. 3D Cast Ground Shadow (Perspective Ellipse)
+    this.drawGroundShadow(ctx, punch, idleY);
+
     ctx.translate(0, idleY);
+    ctx.scale(breathScaleX, breathScaleY);
 
     if (skinDef.id === 'crimson_shinobi') {
-      this.drawCrimsonShinobi(ctx, punch, flash, clock, isDead);
+      this.draw3DShinobi(ctx, punch, flash, clock, isDead);
     } else {
       this.drawGenericSkin(ctx, skinDef, punch, flash, clock, isDead);
     }
@@ -32,253 +38,448 @@ export class SkinRenderer {
   }
 
   /**
-   * High-detail renderer for the Crimson Shinobi character
+   * 3D Soft Ambient Ground Shadow
    */
-  drawCrimsonShinobi(ctx, punch, flash, clock, isDead) {
-    const isAttacking = punch > 0;
-    const wind = Math.sin(clock * 8);
-    const heavyWind = isAttacking ? 1.6 : 1.0;
-
-    // --- 1. Back-Mounted Katana (in scabbard) ---
+  drawGroundShadow(ctx, punch, idleY) {
     ctx.save();
-    ctx.rotate(-0.35);
-    // Scabbard
-    ctx.fillStyle = flash ? '#ffffff' : '#141416';
-    ctx.fillRect(-12, -34, 5, 30);
-    // Metal fittings
-    ctx.fillStyle = '#8a8d96';
-    ctx.fillRect(-12, -33, 5, 2);
-    ctx.fillRect(-12, -7, 5, 2);
-    // Circular Guard (Tsuba)
-    ctx.fillStyle = '#adb5bd';
-    ctx.fillRect(-15, -36, 11, 2.5);
-    // Hilt / Tsuka
-    ctx.fillStyle = '#1e2433';
-    ctx.fillRect(-11, -47, 4, 11);
-    // Diamond hilt wraps (gold/gray accent)
-    ctx.fillStyle = '#d00000';
-    ctx.fillRect(-10, -45, 2, 2);
-    ctx.fillRect(-10, -41, 2, 2);
+    const shadowW = punch > 0 ? 32 : 24;
+    const shadowH = 7;
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, shadowW);
+    grad.addColorStop(0, 'rgba(10, 6, 18, 0.75)');
+    grad.addColorStop(0.6, 'rgba(10, 6, 18, 0.35)');
+    grad.addColorStop(1, 'rgba(10, 6, 18, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, shadowW, shadowH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /**
+   * Volumetric 3D Shaded Shinobi Striker matching the user's Character Sheet
+   */
+  draw3DShinobi(ctx, punch, flash, clock, isDead) {
+    const isAttacking = punch > 0;
+    const wind = Math.sin(clock * 7);
+
+    // --- 1. 3D Back-Mounted Katana (in scabbard) ---
+    ctx.save();
+    ctx.rotate(-0.38);
+    // Scabbard 3D cylindrical gradient
+    const scabbardGrad = ctx.createLinearGradient(-13, 0, -8, 0);
+    scabbardGrad.addColorStop(0, '#0a0a0d');
+    scabbardGrad.addColorStop(0.5, '#20222a');
+    scabbardGrad.addColorStop(1, '#0e0f14');
+    ctx.fillStyle = flash ? '#ffffff' : scabbardGrad;
+    ctx.fillRect(-13, -36, 5.5, 32);
+
+    // Metallic Scabbard Fittings (Silver Lockets)
+    const metalGrad = ctx.createLinearGradient(-13, 0, -7.5, 0);
+    metalGrad.addColorStop(0, '#6c757d');
+    metalGrad.addColorStop(0.5, '#f8f9fa');
+    metalGrad.addColorStop(1, '#495057');
+    ctx.fillStyle = flash ? '#ffffff' : metalGrad;
+    ctx.fillRect(-13, -35, 5.5, 2.5);
+    ctx.fillRect(-13, -8, 5.5, 2);
+
+    // 3D Circular Guard (Tsuba disc in perspective)
+    ctx.fillStyle = flash ? '#ffffff' : '#adb5bd';
+    ctx.beginPath();
+    ctx.ellipse(-10.5, -38, 6.5, 2.5, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#343a40';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 3D Hilt / Tsuka with Diamond Ito Braiding
+    const hiltGrad = ctx.createLinearGradient(-12.5, 0, -8.5, 0);
+    hiltGrad.addColorStop(0, '#10141f');
+    hiltGrad.addColorStop(0.6, '#2a334a');
+    hiltGrad.addColorStop(1, '#141824');
+    ctx.fillStyle = flash ? '#ffffff' : hiltGrad;
+    ctx.fillRect(-12.5, -50, 4.5, 12);
+
+    // Crimson diamond hilt wraps
+    ctx.fillStyle = '#a72633';
+    [-48, -44, -40].forEach(hy => {
+      ctx.beginPath();
+      ctx.moveTo(-10.5, hy);
+      ctx.lineTo(-9, hy + 1.5);
+      ctx.lineTo(-10.5, hy + 3);
+      ctx.lineTo(-12, hy + 1.5);
+      ctx.fill();
+    });
     ctx.restore();
 
-    // --- 2. Flowing Crimson Scarf (Behind Body) ---
+    // --- 2. 3D Flowing Crimson Scarf Tails (Dynamic Wave Physics) ---
     ctx.save();
-    const scarfFlowX = isAttacking ? -38 - Math.abs(wind) * 12 : -22 - wind * 8;
-    const scarfFlowY = -24 + wind * 4;
+    const trailX1 = isAttacking ? -42 - Math.abs(wind) * 14 : -24 - wind * 9;
+    const trailY1 = -24 + wind * 4;
+    const trailX2 = trailX1 * 0.85 - 3;
+    const trailY2 = trailY1 + 7;
 
-    ctx.fillStyle = flash ? '#ffffff' : '#9b111e';
+    // Back Scarf Layer (Deep Shadow)
+    ctx.fillStyle = flash ? '#ffffff' : '#6f0d15';
     ctx.beginPath();
     ctx.moveTo(-6, -26);
-    ctx.quadraticCurveTo(-14, -28 + wind * 3, scarfFlowX * 0.6, scarfFlowY);
-    ctx.quadraticCurveTo(scarfFlowX * 0.8, scarfFlowY + 4, scarfFlowX, scarfFlowY - 2);
-    // Tattered scarf edge
-    ctx.lineTo(scarfFlowX + 4, scarfFlowY + 5);
-    ctx.lineTo(scarfFlowX - 2, scarfFlowY + 9);
-    ctx.quadraticCurveTo(-12, -20, -5, -21);
-    ctx.closePath();
+    ctx.quadraticCurveTo(-18, -30 + wind * 3, trailX1, trailY1);
+    ctx.lineTo(trailX1 + 4, trailY1 + 5);
+    ctx.lineTo(trailX1 - 2, trailY1 + 10);
+    ctx.quadraticCurveTo(-14, -20, -5, -20);
     ctx.fill();
 
-    // Second inner scarf trail (layered)
-    ctx.fillStyle = flash ? '#ffffff' : '#b52424';
+    // Front Scarf Layer with 3D Sun Rim Gradient
+    const scarf3D = ctx.createLinearGradient(-25, -30, trailX1, trailY1);
+    scarf3D.addColorStop(0, '#c12938');
+    scarf3D.addColorStop(0.5, '#a72633');
+    scarf3D.addColorStop(1, '#ff6b6b'); // Sun rim highlight
+    ctx.fillStyle = flash ? '#ffffff' : scarf3D;
     ctx.beginPath();
     ctx.moveTo(-5, -24);
-    ctx.quadraticCurveTo(-16, -23 + wind * 2, scarfFlowX * 0.85, scarfFlowY + 6);
-    ctx.lineTo(scarfFlowX * 0.85 - 4, scarfFlowY + 11);
-    ctx.quadraticCurveTo(-10, -18, -4, -20);
-    ctx.closePath();
+    ctx.quadraticCurveTo(-16, -23 + wind * 2, trailX2, trailY2);
+    ctx.lineTo(trailX2 - 4, trailY2 + 10);
+    ctx.quadraticCurveTo(-10, -17, -4, -19);
     ctx.fill();
     ctx.restore();
 
-    // --- 3. Headband Ribbons (trailing cloth) ---
+    // --- 3. 3D Headband Ribbons ---
     ctx.save();
-    ctx.fillStyle = flash ? '#ffffff' : '#1e2438';
-    const ribbonX = isAttacking ? -26 : -16 - wind * 4;
+    const ribX = isAttacking ? -28 : -18 - wind * 5;
+    const ribY = -40 + wind * 3;
+    ctx.fillStyle = flash ? '#ffffff' : '#141826';
     ctx.beginPath();
-    ctx.moveTo(-9, -42);
-    ctx.quadraticCurveTo(-14, -43 + wind * 2, ribbonX, -40 + wind * 3);
-    ctx.lineTo(ribbonX + 2, -37 + wind * 3);
+    ctx.moveTo(-9, -43);
+    ctx.quadraticCurveTo(-15, -45 + wind * 2, ribX, ribY);
+    ctx.lineTo(ribX + 2, ribY + 4);
     ctx.quadraticCurveTo(-12, -39, -9, -38);
     ctx.fill();
     ctx.restore();
 
-    // --- 4. Legs, Pants & Tabi Boots ---
-    // Dark Navy Shinobi Pants (Baggy)
-    ctx.fillStyle = flash ? '#ffffff' : '#1e2230';
-    ctx.fillRect(-10, -12, 20, 11);
-    // Leg separation
-    ctx.fillStyle = '#141724';
-    ctx.fillRect(-1, -12, 2, 7);
+    // --- 4. 3D Shinobi Legs & Tabi Sandals ---
+    // Left Leg (Back Leg - in shadow)
+    const legShadow = ctx.createLinearGradient(-10, -12, 0, 0);
+    legShadow.addColorStop(0, '#13151f');
+    legShadow.addColorStop(1, '#1b1e2c');
+    ctx.fillStyle = flash ? '#ffffff' : legShadow;
+    ctx.fillRect(-10, -13, 9, 8);
 
-    // Shin Guards / Gaiters
+    // Right Leg (Front Leg - with 3D cylinder volume)
+    const legFront = ctx.createLinearGradient(0, -12, 10, 0);
+    legFront.addColorStop(0, '#1c202e');
+    legFront.addColorStop(0.5, '#2e344a'); // Midtone highlight
+    legFront.addColorStop(1, '#141722');
+    ctx.fillStyle = flash ? '#ffffff' : legFront;
+    ctx.fillRect(0, -13, 10, 8);
+
+    // 3D Shin Wraps / Dark Gaiters
     ctx.fillStyle = flash ? '#ffffff' : '#141724';
-    ctx.fillRect(-9, -5, 8, 4);
-    ctx.fillRect(1, -5, 8, 4);
+    ctx.fillRect(-9, -6, 8, 5);
+    ctx.fillRect(1, -6, 8, 5);
+    // Gaiter fold line
+    ctx.fillStyle = '#2b2f42';
+    ctx.fillRect(-9, -4, 8, 1);
+    ctx.fillRect(1, -4, 8, 1);
 
-    // Shinobi Tabi Sandals (Split toe + sole)
-    ctx.fillStyle = '#0f1118';
+    // 3D Tabi Boots (Split-toe + leather sole edge)
+    ctx.fillStyle = '#0c0e14';
     ctx.fillRect(-9, -2, 8, 3);
     ctx.fillRect(1, -2, 8, 3);
-    // Tabi split & strap
-    ctx.fillStyle = '#3a2e2b';
-    ctx.fillRect(-9, 0, 8, 1);
-    ctx.fillRect(1, 0, 8, 1);
+    // Leather sole rim
+    ctx.fillStyle = '#5c4033';
+    ctx.fillRect(-9, 0.5, 8, 1.2);
+    ctx.fillRect(1, 0.5, 8, 1.2);
+    // Split toe separator
+    ctx.fillStyle = '#1e2230';
+    ctx.fillRect(4.5, -2, 1, 3);
 
-    // --- 5. Torso & Sleeveless Tunic ---
-    // Dark Navy Gi / Vest
-    ctx.fillStyle = flash ? '#ffffff' : '#272b38';
-    ctx.fillRect(-10, -27, 20, 16);
+    // --- 5. 3D Torso (Sleeveless Dark Gi with 3D Cylindrical Volume) ---
+    const torsoGrad = ctx.createLinearGradient(-11, -28, 11, -28);
+    torsoGrad.addColorStop(0, '#181b26'); // Back shadow
+    torsoGrad.addColorStop(0.4, '#2d3345'); // Front volume
+    torsoGrad.addColorStop(0.8, '#3d455d'); // Sun-facing chest
+    torsoGrad.addColorStop(1, '#1b1e29'); // Silhouette edge
+    ctx.fillStyle = flash ? '#ffffff' : torsoGrad;
+    ctx.fillRect(-11, -28, 22, 16);
 
-    // V-Neck fishnet undershirt cutout
-    ctx.fillStyle = '#161922';
+    // V-Neck Fishnet Undershirt with depth
+    ctx.fillStyle = '#10121a';
     ctx.beginPath();
-    ctx.moveTo(-4, -27);
-    ctx.lineTo(0, -21);
-    ctx.lineTo(4, -27);
+    ctx.moveTo(-5, -28);
+    ctx.lineTo(0, -20);
+    ctx.lineTo(5, -28);
     ctx.closePath();
     ctx.fill();
-    // Mesh grid lines
-    ctx.strokeStyle = '#2d3345';
+    // Inner mesh crosshatch
+    ctx.strokeStyle = '#383e54';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(-3, -25); ctx.lineTo(1, -23);
-    ctx.moveTo(3, -25); ctx.lineTo(-1, -23);
+    ctx.moveTo(-4, -26); ctx.lineTo(1, -22);
+    ctx.moveTo(4, -26); ctx.lineTo(-1, -22);
     ctx.stroke();
 
-    // --- 6. Crimson Tied Sash (Obi) with Hanging Ties ---
-    ctx.fillStyle = flash ? '#ffffff' : '#a72633';
-    ctx.fillRect(-11, -15, 22, 5);
-    // Hanging sash ribbons in front
-    ctx.fillStyle = '#b52424';
-    ctx.fillRect(-2, -10, 4, 9);
-    ctx.fillRect(3, -11, 3.5, 7);
-
-    // --- 7. Crimson Cowl (Neck Wrap) ---
-    ctx.fillStyle = flash ? '#ffffff' : '#9b111e';
+    // Vest lapel seams (3D Gi folds)
+    ctx.strokeStyle = '#181b26';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(0, -26, 12, 5.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Cowl fold highlight
-    ctx.fillStyle = '#c12938';
+    ctx.moveTo(-6, -28); ctx.lineTo(-1, -15);
+    ctx.stroke();
+
+    // --- 6. 3D Crimson Sash (Obi) with Hanging Ties ---
+    const obiGrad = ctx.createLinearGradient(0, -16, 0, -11);
+    obiGrad.addColorStop(0, '#c12938');
+    obiGrad.addColorStop(0.6, '#a72633');
+    obiGrad.addColorStop(1, '#6f0d15'); // Bottom crease shadow
+    ctx.fillStyle = flash ? '#ffffff' : obiGrad;
+    ctx.fillRect(-12, -16, 24, 5.5);
+
+    // 3D Knot Center
+    ctx.fillStyle = '#d00000';
     ctx.beginPath();
-    ctx.ellipse(1, -27, 9, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(1, -13.5, 3.5, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // --- 8. Head, Face & Anime Hair ---
-    // Skin Tone Face
-    ctx.fillStyle = '#f2c08f';
-    ctx.fillRect(-9, -43, 18, 16);
-    // Chin taper
+    // Dangling Sash Ribbons with 3D gradient
+    const ribbonGrad = ctx.createLinearGradient(-2, -11, 4, -11);
+    ribbonGrad.addColorStop(0, '#9b111e');
+    ribbonGrad.addColorStop(0.5, '#c12938');
+    ribbonGrad.addColorStop(1, '#7f0a14');
+    ctx.fillStyle = flash ? '#ffffff' : ribbonGrad;
+    ctx.fillRect(-1.5, -11, 4, 10);
+    ctx.fillRect(3.5, -12, 3.5, 8);
+
+    // --- 7. 3D Crimson Cowl (Thick Rounded Scarf around Neck) ---
+    // Deep cowl shadow underneath
+    ctx.fillStyle = '#5c080e';
+    ctx.beginPath();
+    ctx.ellipse(0, -24.5, 13, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3D Volumetric Torus Cowl
+    const cowlGrad = ctx.createRadialGradient(0, -27, 2, 0, -27, 13);
+    cowlGrad.addColorStop(0, '#d90429'); // Highlight fold
+    cowlGrad.addColorStop(0.5, '#a72633'); // Mid red
+    cowlGrad.addColorStop(1, '#6f0d15'); // Edge occlusion
+    ctx.fillStyle = flash ? '#ffffff' : cowlGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -26.5, 13, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner cowl crease
+    ctx.strokeStyle = '#4d050a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, -26, 8, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+
+    // --- 8. 3D Head, Face & Anime Features ---
+    // Volumetric Face Shading
+    const faceGrad = ctx.createLinearGradient(-9, -44, 9, -28);
+    faceGrad.addColorStop(0, '#e8a87c'); // Shadow jaw
+    faceGrad.addColorStop(0.5, '#f5cba7'); // Skin midtone
+    faceGrad.addColorStop(1, '#ffdfba'); // Sun lit cheek
+    ctx.fillStyle = faceGrad;
+    ctx.fillRect(-9, -43, 18, 15);
+    // Tapered anime chin
     ctx.beginPath();
     ctx.moveTo(-9, -32);
-    ctx.lineTo(0, -27);
+    ctx.lineTo(0, -27.5);
     ctx.lineTo(9, -32);
     ctx.fill();
 
-    // Anime Eye & Eyebrow
+    // Anime Eye & Determined Brow
     ctx.fillStyle = '#1a1824';
-    ctx.fillRect(2, -36, 4, 3); // Eyebrow
+    ctx.fillRect(1, -36.5, 5, 2.5); // Eyebrow
     ctx.fillStyle = '#0d0d12';
-    ctx.fillRect(3, -33, 3, 3); // Pupil
+    ctx.fillRect(2.5, -34, 3.5, 3.5); // Eye Iris
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(4, -34, 1.5, 1.5); // Eye glint
+    ctx.fillRect(4, -34, 1.8, 1.8); // Specular eye reflection
 
-    // Shinobi Headband
-    ctx.fillStyle = '#1e2438';
-    ctx.fillRect(-10, -42, 20, 6);
-    // Metal Plate (Hitai-ate)
-    ctx.fillStyle = '#adb5bd';
-    ctx.fillRect(-3, -42, 12, 5);
-    ctx.fillStyle = '#dee2e6';
-    ctx.fillRect(-2, -41, 10, 1); // Shiny reflection
-    // Center Ninja Crest (Leaf Spiral dot)
-    ctx.fillStyle = '#1e2438';
-    ctx.fillRect(2, -40, 2, 2);
+    // --- 9. 3D Curved Shinobi Headband with Metallic Specular ---
+    ctx.fillStyle = '#161a29';
+    ctx.fillRect(-10.5, -43, 21, 6.5);
 
-    // Spiky Black Anime Hair (Detailed spikes)
-    ctx.fillStyle = '#15161e';
+    // Chrome Metal Plate (Hitai-ate) with 3D Specular Sheen
+    const plateGrad = ctx.createLinearGradient(-4, -43, 8, -37);
+    plateGrad.addColorStop(0, '#6c757d');
+    plateGrad.addColorStop(0.3, '#f8f9fa'); // Chrome highlight streak
+    plateGrad.addColorStop(0.6, '#ced4da');
+    plateGrad.addColorStop(1, '#495057');
+    ctx.fillStyle = plateGrad;
     ctx.beginPath();
-    ctx.moveTo(-11, -40);
-    ctx.lineTo(-14, -46); // Left spike 1
+    ctx.roundRect(-3.5, -42.5, 13, 5.5, 1.5);
+    ctx.fill();
+    ctx.strokeStyle = '#343a40';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    // 4 Corner Metal Rivets
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(-2.5, -42, 1, 1);
+    ctx.fillRect(8.5, -42, 1, 1);
+    ctx.fillRect(-2.5, -38.5, 1, 1);
+    ctx.fillRect(8.5, -38.5, 1, 1);
+
+    // Center Ninja Emblem (Spiral Crest)
+    ctx.fillStyle = '#1c202e';
+    ctx.beginPath();
+    ctx.arc(3, -40, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // --- 10. 3D Spiky Anime Hair (Layered Volumetric Clusters) ---
+    // Back Hair Shadow Layer
+    ctx.fillStyle = '#0c0d12';
+    ctx.beginPath();
+    ctx.moveTo(-12, -41);
+    ctx.lineTo(-16, -48);
+    ctx.lineTo(-12, -47);
+    ctx.lineTo(-13, -56);
+    ctx.lineTo(-6, -49);
+    ctx.lineTo(-3, -59);
+    ctx.lineTo(3, -49);
+    ctx.lineTo(8, -58);
+    ctx.lineTo(9, -47);
+    ctx.lineTo(14, -51);
+    ctx.lineTo(10, -42);
+    ctx.fill();
+
+    // Front Hair Volumetric Layer with 3D Light Highlights
+    const hairGrad = ctx.createLinearGradient(0, -60, 0, -35);
+    hairGrad.addColorStop(0, '#32364a'); // Sun rim highlight on tips
+    hairGrad.addColorStop(0.4, '#1b1d28');
+    hairGrad.addColorStop(1, '#0e0f14');
+    ctx.fillStyle = hairGrad;
+    ctx.beginPath();
+    ctx.moveTo(-11, -41);
+    ctx.lineTo(-14, -46);
     ctx.lineTo(-10, -45);
-    ctx.lineTo(-11, -54); // Top-left high spike
+    ctx.lineTo(-11, -54);
     ctx.lineTo(-5, -48);
-    ctx.lineTo(-2, -56); // Crown center spike
+    ctx.lineTo(-2, -56);
     ctx.lineTo(3, -48);
-    ctx.lineTo(7, -55);  // Top-right spike
+    ctx.lineTo(7, -55);
     ctx.lineTo(7, -46);
-    ctx.lineTo(12, -49); // Front bangs spike
+    ctx.lineTo(12, -49);
     ctx.lineTo(9, -41);
     ctx.lineTo(8, -37);
     ctx.lineTo(-10, -37);
     ctx.closePath();
     ctx.fill();
 
-    // Hair highlights
-    ctx.fillStyle = '#2b2d3d';
-    ctx.fillRect(-4, -51, 3, 5);
-    ctx.fillRect(2, -50, 2, 4);
+    // Hair Spiky Strands & Golden Sun Rim Edge
+    ctx.fillStyle = 'rgba(255, 210, 122, 0.45)'; // Sunset rim light
+    ctx.beginPath();
+    ctx.moveTo(-3, -56); ctx.lineTo(-1, -57); ctx.lineTo(1, -53);
+    ctx.moveTo(6, -55); ctx.lineTo(8, -56); ctx.lineTo(6, -50);
+    ctx.fill();
 
-    // --- 9. Arms & Chopping Action ---
+    // --- 11. 3D Arms & Chopping Action ---
     if (isAttacking) {
-      // Forward Lunging Slash Pose
-      // Bare upper arm
-      ctx.fillStyle = '#f2c08f';
-      ctx.fillRect(8, -25, 8, 7);
-
-      // Bandaged Forearm
-      ctx.fillStyle = '#adb5bd';
-      ctx.fillRect(16, -26, 9, 8);
-      // Dark glove
-      ctx.fillStyle = '#1f2438';
-      ctx.fillRect(25, -26, 6, 7);
-
-      // Weapon: Gleaming Katana / Kunai Slash
-      ctx.save();
-      ctx.shadowColor = '#ff4d6d';
-      ctx.shadowBlur = 14;
-
-      // Blade Body
-      ctx.fillStyle = '#f8f9fa';
-      ctx.fillRect(28, -30, 28, 4);
-      // Blade Edge Tip
+      // Dynamic Forward Strike with 3D Foreshortening
+      // 3D Muscular Bicep
+      const armGrad = ctx.createLinearGradient(8, -26, 17, -20);
+      armGrad.addColorStop(0, '#f2c08f');
+      armGrad.addColorStop(0.6, '#ffd8b5');
+      armGrad.addColorStop(1, '#d48b55');
+      ctx.fillStyle = armGrad;
       ctx.beginPath();
-      ctx.moveTo(56, -30);
-      ctx.lineTo(63, -28);
-      ctx.lineTo(56, -26);
+      ctx.ellipse(13, -24, 7, 4.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3D Bandaged Forearm (Gray Wraps with Ring Ridges)
+      const wrapGrad = ctx.createLinearGradient(17, -28, 26, -23);
+      wrapGrad.addColorStop(0, '#8d99ae');
+      wrapGrad.addColorStop(0.5, '#edf2f4');
+      wrapGrad.addColorStop(1, '#6c757d');
+      ctx.fillStyle = wrapGrad;
+      ctx.fillRect(17, -27, 10, 8.5);
+      // Wrap ridges
+      ctx.strokeStyle = '#4a5568';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(20, -27); ctx.lineTo(20, -18.5);
+      ctx.moveTo(23, -27); ctx.lineTo(23, -18.5);
+      ctx.stroke();
+
+      // Fingerless Ninja Glove
+      ctx.fillStyle = '#1a1d29';
+      ctx.fillRect(26, -27, 7, 7.5);
+      // Metal hand plate
+      ctx.fillStyle = '#adb5bd';
+      ctx.fillRect(27, -26, 4, 3);
+
+      // --- 3D Gleaming Blade Slash with Speed Trails & Fire Glow ---
+      ctx.save();
+      // Outer Crimson Glow Bloom
+      ctx.shadowColor = '#ff3366';
+      ctx.shadowBlur = 18;
+
+      // 3D Katana Blade (Polished Steel)
+      const bladeGrad = ctx.createLinearGradient(30, -32, 30, -25);
+      bladeGrad.addColorStop(0, '#f8f9fa');
+      bladeGrad.addColorStop(0.4, '#ffffff'); // Gleaming chrome
+      bladeGrad.addColorStop(1, '#ced4da');
+      ctx.fillStyle = bladeGrad;
+      ctx.fillRect(30, -31, 32, 4.5);
+
+      // 3D Blade Curved Tip
+      ctx.beginPath();
+      ctx.moveTo(62, -31);
+      ctx.lineTo(70, -28.5);
+      ctx.lineTo(62, -26.5);
       ctx.closePath();
       ctx.fill();
 
-      // Blade spine shadow
-      ctx.fillStyle = '#ced4da';
-      ctx.fillRect(28, -28, 28, 1.5);
+      // Blade Spine Blood Groove (Bo-hi)
+      ctx.fillStyle = '#6c757d';
+      ctx.fillRect(30, -29, 28, 1);
       ctx.restore();
 
-      // Dynamic Crescent Slash Aura
-      ctx.strokeStyle = '#ff4d6d';
-      ctx.lineWidth = 3.5;
+      // Dynamic 3D Fiery Crimson Slash Trail Arc
+      ctx.save();
+      const slashArc = ctx.createLinearGradient(10, -50, 70, 0);
+      slashArc.addColorStop(0, 'rgba(255, 77, 109, 0)');
+      slashArc.addColorStop(0.5, 'rgba(255, 77, 109, 0.9)');
+      slashArc.addColorStop(1, 'rgba(255, 210, 63, 1)'); // Gold spark tip
+      ctx.strokeStyle = slashArc;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(32, -28, 30, -0.65, 0.65);
+      ctx.arc(36, -28, 34, -0.7, 0.7);
       ctx.stroke();
 
-      // Inner white slash speed line
+      // Inner White Speed Arc
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(32, -28, 30, -0.4, 0.4);
+      ctx.arc(36, -28, 34, -0.4, 0.4);
       ctx.stroke();
+      ctx.restore();
+
     } else {
-      // Ready Martial Stance
-      // Bare upper shoulder
-      ctx.fillStyle = '#f2c08f';
-      ctx.fillRect(6, -24, 6, 5);
+      // Ready Martial Stance (Poised Combat Pose)
+      // 3D Deltoid & Bicep
+      const readyArm = ctx.createLinearGradient(6, -25, 12, -19);
+      readyArm.addColorStop(0, '#f2c08f');
+      readyArm.addColorStop(0.5, '#ffd8b5');
+      readyArm.addColorStop(1, '#c97a47');
+      ctx.fillStyle = readyArm;
+      ctx.beginPath();
+      ctx.ellipse(9, -23, 4.5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Forearm with bandaging wraps
-      ctx.fillStyle = '#adb5bd';
-      ctx.fillRect(7, -19, 6, 5);
+      // Bandaged Forearm
+      const wrapGrad = ctx.createLinearGradient(7, -19, 13, -13);
+      wrapGrad.addColorStop(0, '#adb5bd');
+      wrapGrad.addColorStop(0.5, '#f8f9fa');
+      wrapGrad.addColorStop(1, '#6c757d');
+      ctx.fillStyle = wrapGrad;
+      ctx.fillRect(7, -19, 6.5, 6);
 
-      // Dark fingerless ninja glove
-      ctx.fillStyle = '#1f2438';
-      ctx.fillRect(7, -14, 6, 4);
+      // Dark Glove Hand
+      ctx.fillStyle = '#161924';
+      ctx.fillRect(7.5, -13, 6, 4.5);
+      // Knuckle highlight
+      ctx.fillStyle = '#ced4da';
+      ctx.fillRect(8.5, -12, 3, 1.5);
     }
   }
 

@@ -1,9 +1,11 @@
-const CACHE_NAME = 'dojo-chop-v2';
+const CACHE_NAME = 'dojo-chop-v3';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
   './manifest.json',
+  './assets/bg_temple_sunset.jpg',
+  './assets/shinobi_sheet.jpg',
   './src/main.js',
   './src/config.js',
   './src/storage.js',
@@ -33,7 +35,7 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Network-First with Cache Fallback (guarantees instant updates)
+// Network-First with Cache Fallback
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(

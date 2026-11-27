@@ -16,24 +16,35 @@ export class GameRenderer {
     this.TW = CONFIG.CANVAS.TW;
     this.FONT = CONFIG.CANVAS.FONT;
 
+    // Load User's Sunset Temple Environment
+    this.sunsetBg = new Image();
+    this.sunsetBg.src = 'assets/bg_temple_sunset.jpg';
+    this.sunsetLoaded = false;
+    this.sunsetBg.onload = () => {
+      this.sunsetLoaded = true;
+    };
+
     // Responsive setup
     this.resize();
     window.addEventListener('resize', () => this.resize());
 
-    // Ambient stars & weather particles
+    // Ambient stars for night transition
     this.stars = Array.from({ length: 45 }, () => ({
       x: Math.random() * this.W,
-      y: Math.random() * 330,
+      y: Math.random() * 300,
       r: Math.random() * 1.5 + 0.5
     }));
 
-    this.particles = Array.from({ length: 24 }, () => ({
+    // Floating particles (Sakura petals & autumn leaves matching Image 2)
+    this.particles = Array.from({ length: 28 }, () => ({
       x: Math.random() * this.W,
       y: Math.random() * this.H,
-      vy: 25 + Math.random() * 35,
-      ph: Math.random() * 6,
-      s: 2 + Math.random() * 4,
-      rot: Math.random() * 6.28
+      vy: 20 + Math.random() * 30,
+      vx: 15 + Math.random() * 25,
+      ph: Math.random() * 6.28,
+      s: 2.5 + Math.random() * 4,
+      rot: Math.random() * 6.28,
+      type: Math.random() < 0.5 ? 'sakura' : 'leaf'
     }));
   }
 
@@ -52,86 +63,126 @@ export class GameRenderer {
     return 'rgb(' + c1.map((v, i) => Math.round(v + (c2[i] - v) * k)).join(',') + ')';
   }
 
-  drawTorii(cx, base, h, w, col) {
-    const p = w * 0.09;
-    this.ctx.fillStyle = col;
-    this.ctx.fillRect(cx - w / 2 + w * 0.08, base - h, p, h);
-    this.ctx.fillRect(cx + w / 2 - w * 0.08 - p, base - h, p, h);
-    this.ctx.fillRect(cx - w * 0.56, base - h - p * 0.9, w * 1.12, p * 0.5);
-    this.ctx.fillRect(cx - w * 0.5, base - h - p * 0.2, w, p * 1.1);
-    this.ctx.fillRect(cx - w * 0.36, base - h * 0.74, w * 0.72, p * 0.7);
-  }
-
-  drawBonsai(x, y, s, col) {
-    this.ctx.fillStyle = col;
-    this.ctx.fillRect(x - 4 * s, y - 70 * s, 8 * s, 70 * s);
-    [[0, -78, 46, 16], [-26, -62, 30, 12], [28, -92, 28, 11]].forEach(e => {
-      this.ctx.beginPath();
-      this.ctx.ellipse(x + e[0] * s, y + e[1] * s, e[2] * s, e[3] * s, 0, 0, 7);
-      this.ctx.fill();
-    });
-  }
-
-  drawBamboo(x, y, h, w, col) {
-    this.ctx.fillStyle = col;
-    const segs = 6;
-    const segH = h / segs;
-    for (let i = 0; i < segs; i++) {
-      const sy = y - (i + 1) * segH;
-      this.ctx.fillRect(x - w / 2, sy + 2, w, segH - 3);
-      // Ring joint
-      this.ctx.fillRect(x - w / 2 - 2, sy + segH - 2, w + 4, 3);
-    }
-  }
-
-  drawSegment(y, seg) {
+  /**
+   * 3D Iron-Banded Ancient Cedar Trunk matching Image 2
+   */
+  drawSegment(y, seg, idx = 0) {
     const x = this.TX - this.TW / 2;
-    // Main trunk wood
-    this.ctx.fillStyle = '#a8602a';
-    this.ctx.fillRect(x, y, this.TW, this.SH - 1);
-    // Highlight bark strip
-    this.ctx.fillStyle = '#c47a38';
-    this.ctx.fillRect(x + 6, y, 8, this.SH - 1);
-    // Shadow bark strip
-    this.ctx.fillStyle = '#7d4519';
-    this.ctx.fillRect(x + this.TW - 10, y, 6, this.SH - 1);
-    // Trunk joint line
-    this.ctx.fillStyle = '#6a3a14';
-    this.ctx.fillRect(x, y + this.SH - 3, this.TW, 3);
+    const ctx = this.ctx;
 
-    // Branch
-    if (seg.b) {
-      const bx = seg.b < 0 ? x - 64 : x + this.TW;
-      this.ctx.fillStyle = '#8a5224';
-      this.ctx.fillRect(bx, y + this.SH / 2 - 8, 64, 14);
-      this.ctx.fillStyle = '#b27236';
-      this.ctx.fillRect(bx, y + this.SH / 2 - 8, 64, 4);
+    // 1. 3D Cylindrical Cedar Wood Texture
+    const trunkGrad = ctx.createLinearGradient(x, y, x + this.TW, y);
+    trunkGrad.addColorStop(0, '#5a2d12');   // Left edge shadow
+    trunkGrad.addColorStop(0.2, '#87461d');
+    trunkGrad.addColorStop(0.5, '#ad602c'); // Center bark highlight
+    trunkGrad.addColorStop(0.85, '#87461d');
+    trunkGrad.addColorStop(1, '#4a230c');   // Right shadow
+    ctx.fillStyle = trunkGrad;
+    ctx.fillRect(x, y, this.TW, this.SH - 1);
 
-      // Leaves on branch tip
-      this.ctx.fillStyle = '#4d7a3a';
-      const ex = seg.b < 0 ? bx + 4 : bx + 60;
-      this.ctx.beginPath();
-      this.ctx.arc(ex, y + this.SH / 2 - 2, 12, 0, 7);
-      this.ctx.fill();
+    // Vertical bark grain strips
+    ctx.fillStyle = 'rgba(40, 15, 5, 0.35)';
+    ctx.fillRect(x + 12, y, 2.5, this.SH - 1);
+    ctx.fillRect(x + 28, y, 1.8, this.SH - 1);
+    ctx.fillRect(x + 42, y, 2, this.SH - 1);
+
+    // Bark highlight seam
+    ctx.fillStyle = 'rgba(255, 190, 120, 0.25)';
+    ctx.fillRect(x + 20, y, 2, this.SH - 1);
+
+    // Trunk joint crease
+    ctx.fillStyle = '#301305';
+    ctx.fillRect(x, y + this.SH - 3, this.TW, 3);
+
+    // 2. Steel Iron Reinforcement Band with Rivets (as in Image 2)
+    const bandY = y + this.SH - 14;
+    const ironGrad = ctx.createLinearGradient(x, bandY, x + this.TW, bandY);
+    ironGrad.addColorStop(0, '#2d303a');
+    ironGrad.addColorStop(0.3, '#5c6375');
+    ironGrad.addColorStop(0.6, '#8e96aa'); // Specular steel reflection
+    ironGrad.addColorStop(1, '#23262e');
+    ctx.fillStyle = ironGrad;
+    ctx.fillRect(x - 1, bandY, this.TW + 2, 7);
+
+    // Iron Band Rivets (screws)
+    ctx.fillStyle = '#181a20';
+    [6, 18, 30, 42, 50].forEach(rx => {
+      ctx.fillRect(x + rx, bandY + 2, 2, 2.5);
+    });
+
+    // 3. Shimenawa Sacred Straw Rope Wrap (Every 3rd segment)
+    if (idx % 3 === 1) {
+      const ropeY = y + 8;
+      ctx.fillStyle = '#d4a373';
+      ctx.fillRect(x - 2, ropeY, this.TW + 4, 5);
+      ctx.fillStyle = '#faedcd';
+      for (let rx = 0; rx < this.TW; rx += 7) {
+        ctx.fillRect(x + rx, ropeY, 3, 5);
+      }
     }
 
-    // 2X Coin badge
-    if (seg.coin) {
-      this.ctx.save();
-      this.ctx.fillStyle = '#ffd23f';
-      this.ctx.beginPath();
-      this.ctx.arc(this.TX, y + this.SH / 2, 16, 0, 7);
-      this.ctx.fill();
-      this.ctx.strokeStyle = '#b8860b';
-      this.ctx.lineWidth = 2.5;
-      this.ctx.stroke();
+    // 4. Branch / Wooden Step Ledge matching Image 2
+    if (seg.b) {
+      const isLeft = seg.b < 0;
+      const bx = isLeft ? x - 68 : x + this.TW;
+      const branchY = y + this.SH / 2 - 8;
 
-      this.ctx.fillStyle = '#7a4f00';
-      this.ctx.font = 'bold 13px ' + this.FONT;
-      this.ctx.textAlign = 'center';
-      this.ctx.textBaseline = 'middle';
-      this.ctx.fillText('2X', this.TX, y + this.SH / 2 + 1);
-      this.ctx.restore();
+      // Wooden Plank Step Ledge
+      const branchGrad = ctx.createLinearGradient(bx, branchY, bx + 68, branchY);
+      branchGrad.addColorStop(0, isLeft ? '#4a230c' : '#87461d');
+      branchGrad.addColorStop(1, isLeft ? '#87461d' : '#4a230c');
+      ctx.fillStyle = branchGrad;
+      ctx.fillRect(bx, branchY, 68, 15);
+
+      // Top highlight of branch step
+      ctx.fillStyle = '#ad602c';
+      ctx.fillRect(bx, branchY, 68, 3.5);
+
+      // Support bracket underneath
+      ctx.fillStyle = '#3a1a08';
+      ctx.beginPath();
+      if (isLeft) {
+        ctx.moveTo(x, branchY + 15);
+        ctx.lineTo(x, branchY + 24);
+        ctx.lineTo(x - 20, branchY + 15);
+      } else {
+        ctx.moveTo(x + this.TW, branchY + 15);
+        ctx.lineTo(x + this.TW, branchY + 24);
+        ctx.lineTo(x + this.TW + 20, branchY + 15);
+      }
+      ctx.fill();
+
+      // Gnarled wood branch tip
+      ctx.fillStyle = '#2d1406';
+      const tipX = isLeft ? bx + 4 : bx + 62;
+      ctx.fillRect(tipX, branchY - 2, 6, 8);
+    }
+
+    // 5. 2X Gold Coin Badge
+    if (seg.coin) {
+      ctx.save();
+      ctx.shadowColor = '#ffd23f';
+      ctx.shadowBlur = 12;
+
+      // Golden coin circle
+      const coinGrad = ctx.createRadialGradient(this.TX, y + this.SH / 2, 2, this.TX, y + this.SH / 2, 17);
+      coinGrad.addColorStop(0, '#fff3b0');
+      coinGrad.addColorStop(0.6, '#ffd23f');
+      coinGrad.addColorStop(1, '#b8860b');
+      ctx.fillStyle = coinGrad;
+      ctx.beginPath();
+      ctx.arc(this.TX, y + this.SH / 2, 16.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#7a4f00';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#5c3b00';
+      ctx.font = 'bold 13px ' + this.FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('2X', this.TX, y + this.SH / 2 + 1);
+      ctx.restore();
     }
   }
 
@@ -140,7 +191,7 @@ export class GameRenderer {
     this.ctx.textAlign = align;
     this.ctx.textBaseline = 'middle';
     this.ctx.lineWidth = Math.max(3, size / 7);
-    this.ctx.strokeStyle = 'rgba(20, 10, 30, 0.75)';
+    this.ctx.strokeStyle = 'rgba(15, 8, 24, 0.85)';
     this.ctx.lineJoin = 'round';
     this.ctx.strokeText(t, x, y);
     this.ctx.fillStyle = col;
@@ -151,121 +202,119 @@ export class GameRenderer {
     const { ctx, W, H, GY, SH, TX } = this;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
 
-    // Map & Palette
-    const mapId = storage.profile.equippedMap || 'shrine';
-    const mapDef = CONFIG.MAPS.find(m => m.id === mapId) || CONFIG.MAPS[0];
-    const K = mapDef.palette;
-
-    const n = Math.min(game.dispC / 160, 1);
-    const c = Math.min(game.dispC, 160);
-    const i = Math.min(Math.floor(c / 40), 3);
-    const k = (c - K[i][0]) / 40;
-
     ctx.save();
     // Screen shake
     if (game.shake > 0.5) {
       ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
     }
 
-    // Sky gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, GY);
-    sky.addColorStop(0, this.mixColors(K[i][1], K[i + 1][1], k));
-    sky.addColorStop(1, this.mixColors(K[i][2], K[i + 1][2], k));
-    ctx.fillStyle = sky;
-    ctx.fillRect(-20, -20, W + 40, H + 40);
+    // --- 1. RENDER USER'S SUNSET TEMPLE ENVIRONMENT (Image 2) ---
+    if (this.sunsetLoaded || (this.sunsetBg.complete && this.sunsetBg.naturalWidth > 0)) {
+      // Dynamic scaling to cover 360x640 canvas
+      const bgW = this.sunsetBg.width || 1024;
+      const bgH = this.sunsetBg.height || 571;
+      const scale = H / bgH; // Scale to cover height (approx 1.12)
+      const renderW = bgW * scale; // Approx 1148px
+      // Dynamic camera parallax panning with character side
+      const parallax = game.side * 12;
+      const renderX = (W - renderW) / 2 + parallax;
 
-    // Night stars
-    if (game.dispC > 100) {
-      ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(1, (game.dispC - 100) / 50) * 0.85 + ')';
-      this.stars.forEach(s => ctx.fillRect(s.x, s.y, s.r, s.r));
-    }
+      ctx.drawImage(this.sunsetBg, renderX, 0, renderW, H);
 
-    // Sun / Moon celestial body
-    ctx.fillStyle = this.mixColors('#fff3b0', '#f4f1ff', n);
-    ctx.beginPath();
-    ctx.arc(250, 160 + c * 1.5, 48, 0, 7);
-    ctx.fill();
+      // Warm Sunset Sun Pulse & God Rays
+      const sunPulse = 0.2 + Math.sin(game.clock * 2) * 0.08;
+      const sunGrad = ctx.createRadialGradient(W / 2 + parallax * 0.4, GY - 70, 15, W / 2, GY - 70, 260);
+      sunGrad.addColorStop(0, `rgba(255, 210, 63, ${sunPulse + 0.15})`);
+      sunGrad.addColorStop(0.5, `rgba(240, 138, 75, ${sunPulse * 0.6})`);
+      sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, W, H);
 
-    // Drifting clouds
-    ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.85 - n * 0.7) + ')';
-    [[60, 120, 34], [100, 110, 26], [300, 200, 30], [330, 190, 22]].forEach(o => {
-      ctx.beginPath();
-      ctx.ellipse(o[0] + Math.sin(game.clock * 0.2 + o[0]) * 10, o[1], o[2] * 1.6, o[2] * 0.5, 0, 0, 7);
-      ctx.fill();
-    });
+      // Nightfall darken transition as chops increase
+      if (game.dispC > 60) {
+        const nightAlpha = Math.min(0.72, (game.dispC - 60) / 120);
+        ctx.fillStyle = `rgba(14, 10, 32, ${nightAlpha})`;
+        ctx.fillRect(0, 0, W, H);
 
-    // Scenery depending on Map
-    const farC = this.mixColors(mapDef.farColor, '#2a1840', n);
-    const nearC = this.mixColors(mapDef.nearColor, '#1c102b', n);
-    const groundC = this.mixColors(mapDef.groundColor, '#120c1a', n);
+        // Stars emerge at night
+        ctx.fillStyle = `rgba(255, 255, 255, ${nightAlpha * 0.9})`;
+        this.stars.forEach(s => ctx.fillRect(s.x, s.y, s.r, s.r));
+      }
 
-    if (mapDef.id === 'bamboo_grove') {
-      this.drawBamboo(50, GY, 220, 14, farC);
-      this.drawBamboo(310, GY, 220, 14, farC);
-      this.drawBamboo(85, GY, 160, 11, nearC);
-      this.drawBamboo(280, GY, 180, 12, nearC);
     } else {
-      this.drawTorii(48, GY, 130, 95, farC);
-      this.drawTorii(312, GY, 130, 95, farC);
-      this.drawTorii(TX, GY, 250, 240, nearC);
-      this.drawBonsai(40, GY, 1.1, nearC);
-      this.drawBonsai(330, GY, 1.3, nearC);
+      // Fallback Sky gradient while image loads
+      const sky = ctx.createLinearGradient(0, 0, 0, GY);
+      sky.addColorStop(0, '#f08a4b');
+      sky.addColorStop(1, '#ffd27a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(-20, -20, W + 40, H + 40);
     }
 
-    // Ground platform
-    ctx.fillStyle = groundC;
+    // --- 2. Ground Platform (Ancient Stone Dojo Floor) ---
+    const groundGrad = ctx.createLinearGradient(0, GY, 0, H);
+    groundGrad.addColorStop(0, '#2e1c14');
+    groundGrad.addColorStop(0.1, '#4a2d1e');
+    groundGrad.addColorStop(1, '#1a100b');
+    ctx.fillStyle = groundGrad;
     ctx.fillRect(0, GY, W, H - GY);
-    ctx.fillStyle = this.mixColors('#7a5340', '#2a1d38', n);
-    ctx.fillRect(0, GY, W, 6);
 
-    // Falling weather particles (Leaves / Petals / Embers / Fireflies)
+    // Dojo stone curb trim
+    ctx.fillStyle = '#6b4226';
+    ctx.fillRect(0, GY, W, 5);
+
+    // --- 3. Floating Weather Particles (Sakura & Autumn Leaves) ---
     this.particles.forEach(p => {
       ctx.save();
       ctx.translate(p.x, p.y);
-      if (mapDef.particles === 'sakura') {
+      ctx.rotate(p.rot + game.clock * 2);
+
+      if (p.type === 'sakura') {
+        // Pink Sakura Blossom Petal
         ctx.fillStyle = '#ff758f';
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.s * 1.4, p.s * 0.8, p.rot + game.clock, 0, 7);
+        ctx.ellipse(0, 0, p.s * 1.4, p.s * 0.8, 0, 0, Math.PI * 2);
         ctx.fill();
-      } else if (mapDef.particles === 'fireflies') {
-        ctx.fillStyle = 'rgba(116, 198, 157, ' + (0.5 + Math.sin(game.clock * 4 + p.ph) * 0.4) + ')';
-        ctx.beginPath();
-        ctx.arc(0, 0, p.s * 0.8, 0, 7);
-        ctx.fill();
-      } else if (mapDef.particles === 'embers') {
-        ctx.fillStyle = 'rgba(255, 183, 3, ' + (0.6 + Math.sin(game.clock * 5 + p.ph) * 0.3) + ')';
-        ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
+        // Inner petal highlight
+        ctx.fillStyle = '#ffccd5';
+        ctx.fillRect(-1, -1, 2, 2);
       } else {
-        ctx.fillStyle = this.mixColors('#a6403a', '#0d0a1a', n);
-        ctx.fillRect(0, 0, p.s, p.s * 0.6);
+        // Golden Autumn Leaf
+        ctx.fillStyle = '#f08a4b';
+        ctx.beginPath();
+        ctx.moveTo(0, -p.s);
+        ctx.lineTo(p.s * 1.2, 0);
+        ctx.lineTo(0, p.s);
+        ctx.lineTo(-p.s * 0.8, 0);
+        ctx.closePath();
+        ctx.fill();
       }
       ctx.restore();
     });
 
-    // Tree Segments
+    // --- 4. Central Tree Trunk Segments (Image 2 Cedar Pillar) ---
     game.segs.forEach((s, idx) => {
       const y = GY - (idx + 1) * SH - game.drop;
-      if (y > -SH && y < GY) this.drawSegment(y, s);
+      if (y > -SH && y < GY) this.drawSegment(y, s, idx);
     });
 
-    // Flying Cut Chunks
+    // Flying Cut Chunks with 3D rotation
     game.chunks.forEach(ch => {
       ctx.save();
       ctx.translate(ch.x, ch.y + SH / 2);
       ctx.rotate(ch.r);
       ctx.translate(-TX, -SH / 2);
-      this.drawSegment(0, ch.s);
+      this.drawSegment(0, ch.s, 0);
       ctx.restore();
     });
 
-    // Wood chips
-    ctx.fillStyle = '#c98a4a';
+    // Flying Wood Chips
+    ctx.fillStyle = '#ad602c';
     game.chips.forEach(p => ctx.fillRect(p.x, p.y, 5, 5));
 
-    // Player
+    // --- 5. 3D Character (Crimson Shinobi / Equipped Skin) ---
     skinRenderer.drawPlayer(ctx, game.state, game.side, game.punch, game.overT, game.clock);
 
-    // Floating Texts
+    // Floating Points & Combo Texts
     game.texts.forEach(t => {
       ctx.globalAlpha = Math.min(1, t.t * 2);
       this.drawText(t.txt, t.x, t.y, 22, t.col);
@@ -274,7 +323,7 @@ export class GameRenderer {
 
     ctx.restore();
 
-    // In-game HUD
+    // --- 6. HUD ---
     if (game.state !== 'menu') {
       this.renderHUD(game);
     }
@@ -290,8 +339,8 @@ export class GameRenderer {
     );
     ctx.fill();
 
-    // Background bar
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    // Energy background bar
+    ctx.fillStyle = 'rgba(10, 6, 18, 0.65)';
     ctx.fillRect(42, 16, 170, 14);
     // Dynamic energy fill
     ctx.fillStyle = this.mixColors('#e03a2f', '#ffd23f', game.energy);
@@ -303,14 +352,14 @@ export class GameRenderer {
     }
 
     // Score & Chops Counter
-    this.drawText(String(game.score), W / 2, 75, 44, '#ffffff');
-    this.drawText('CHOPS ' + game.chops, W / 2, 105, 14, '#ffd23f');
+    this.drawText(String(game.score), W / 2, 75, 46, '#ffffff');
+    this.drawText('CHOPS ' + game.chops, W / 2, 106, 14, '#ffd23f');
 
     // Combo Counter
     if (game.combo >= 3) {
       const comboColor = game.combo >= 20 ? '#ff4d6d' : (game.combo >= 10 ? '#ffd23f' : '#00f5d4');
       const comboText = `${game.combo}x COMBO!`;
-      this.drawText(comboText, W / 2, 132, 18, comboColor);
+      this.drawText(comboText, W / 2, 134, 18, comboColor);
     }
   }
 }
