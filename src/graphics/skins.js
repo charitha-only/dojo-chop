@@ -8,13 +8,13 @@ export class SkinRenderer {
       punchRight: new Image(),
       duck: new Image(),
       kick: new Image(),
-      side: new Image()
+      readyRight: new Image()
     };
     this.moves.punchLeft.src = 'assets/shinobi_punch_left.png';
     this.moves.punchRight.src = 'assets/shinobi_punch_right.png';
     this.moves.duck.src = 'assets/shinobi_duck.png';
     this.moves.kick.src = 'assets/shinobi_kick.png';
-    this.moves.side.src = 'assets/shinobi_side.png';
+    this.moves.readyRight.src = 'assets/shinobi_ready_right.png';
 
     this.loaded = false;
     let count = 0;
@@ -26,7 +26,7 @@ export class SkinRenderer {
     this.moves.punchRight.onload = onLoad;
     this.moves.duck.onload = onLoad;
     this.moves.kick.onload = onLoad;
-    this.moves.side.onload = onLoad;
+    this.moves.readyRight.onload = onLoad;
   }
 
   drawPlayer(ctx, state, side, punch, overT, clock, punchHand = 0, punchTotal = 0.18, combo = 0) {
@@ -34,7 +34,7 @@ export class SkinRenderer {
     // Position adjacent to tree trunk
     const px = TX + side * (TW / 2 + 20);
 
-    // Sprites in shinobi_moves.jpg are drawn facing RIGHT.
+    // All sprites face RIGHT by default.
     // When on left (side = -1): facing = -(-1) = 1 (scale 1: faces RIGHT towards tree).
     // When on right (side = 1): facing = -(1) = -1 (scale -1: faces LEFT towards tree).
     const facing = -side;
@@ -61,7 +61,7 @@ export class SkinRenderer {
     ctx.translate(0, idleY);
 
     if (isShinobi) {
-      this.drawAuthenticMove(ctx, isAttacking, progress, punchHand, combo, flash, clock, isDead);
+      this.drawAlternatingPunches(ctx, isAttacking, progress, punchHand, flash, clock, isDead);
     } else {
       this.drawProceduralFallback(ctx, punch, flash, clock);
     }
@@ -74,7 +74,7 @@ export class SkinRenderer {
    */
   drawGroundShadow(ctx, isAttacking) {
     ctx.save();
-    const shadowW = isAttacking ? 38 : 26;
+    const shadowW = isAttacking ? 38 : 24;
     const shadowH = 7.5;
     const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, shadowW);
     grad.addColorStop(0, 'rgba(10, 6, 18, 0.75)');
@@ -88,23 +88,23 @@ export class SkinRenderer {
   }
 
   /**
-   * Renders the authentic 4 moves:
-   * 1. LEFT PUNCH (Wam athin gahnawa)
-   * 2. RIGHT PUNCH (Dakunu athin gahnawa)
-   * 3. KICK (Kik eka gahnawa) on combo strikes
-   * 4. DUCK / EVADE (Nawenawa)
+   * Strict 1-by-1 alternating punches:
+   * Tap 1: LEFT PUNCH (Wam athin gahnawa)
+   * Tap 2: RIGHT PUNCH (Dakunu athin gahnawa)
+   * Tap 3: LEFT PUNCH
+   * Tap 4: RIGHT PUNCH
+   * Idle: Authentic ready stance facing the tree
    */
-  drawAuthenticMove(ctx, isAttacking, progress, punchHand, combo, flash, clock, isDead) {
+  drawAlternatingPunches(ctx, isAttacking, progress, punchHand, flash, clock, isDead) {
     ctx.save();
 
     if (flash) {
       ctx.filter = 'brightness(200%) drop-shadow(0 0 10px #ff4d6d)';
     }
 
-    // Determine current attack move
-    const isKick = isAttacking && (combo > 0 && combo % 5 === 0);
-    const isLeftPunch = isAttacking && !isKick && (punchHand % 2 === 1);
-    const isRightPunch = isAttacking && !isKick && (punchHand % 2 === 0);
+    // Strict 1-by-1 alternation between Left Hand and Right Hand on every tap!
+    const isLeftPunch = isAttacking && (punchHand % 2 === 1);
+    const isRightPunch = isAttacking && (punchHand % 2 === 0);
 
     // Punch kinematic extension curve (0 -> 1 snappy thrust, hold, recoil)
     let ext = 0;
@@ -119,11 +119,11 @@ export class SkinRenderer {
       }
     }
 
-    // Dynamic lunge forward towards the tree
+    // Dynamic lunge forward towards the tree trunk
     const lungeX = ext * 10;
     ctx.translate(lungeX, 0);
 
-    // Warm Sunset Rim Lighting Glow
+    // Sunset Rim Lighting Glow
     ctx.save();
     ctx.shadowColor = 'rgba(255, 210, 63, 0.5)';
     ctx.shadowBlur = 8;
@@ -135,50 +135,54 @@ export class SkinRenderer {
         const w = 65 * (201 / 245); // ~53px
         ctx.drawImage(this.moves.duck, -w * 0.7, -h, w, h);
       }
-    } else if (isKick && this.moves.kick.complete) {
-      // --- MOVE 4: KICK (Kik eka gahnawa) on 5x/10x combo strikes! ---
-      const h = 82;
-      const w = 82 * (243 / 263); // ~75px
-      ctx.drawImage(this.moves.kick, -w * 0.45, -h, w, h);
-
-      // Impact blast at foot level connecting on tree
-      if (ext > 0.65) {
-        this.drawPunchImpact(ctx, w * 0.48, -h * 0.6, ext, '#ffd23f');
-      }
-
     } else if (isLeftPunch && this.moves.punchLeft.complete) {
-      // --- MOVE 1: LEFT PUNCH (Wam athin gahnawa) ---
+      // =========================================================
+      // TAP 1, 3, 5... : LEFT PUNCH (Wam athin gahnawa)
+      // =========================================================
       const h = 84;
       const w = 84 * (231 / 310); // ~62px
-      ctx.drawImage(this.moves.punchLeft, -w * 0.6, -h, w, h);
+      ctx.drawImage(this.moves.punchLeft, -w * 0.58, -h, w, h);
 
-      // Impact blast at left fist contact on tree
-      if (ext > 0.65) {
-        this.drawPunchImpact(ctx, w * 0.38, -h * 0.68, ext, '#ff4d6d');
+      // Explosive Impact blast at left fist contact on tree
+      if (ext > 0.6) {
+        this.drawPunchImpact(ctx, w * 0.4, -h * 0.68, ext, '#ff4d6d');
       }
 
     } else if (isRightPunch && this.moves.punchRight.complete) {
-      // --- MOVE 2: RIGHT PUNCH (Dakunu athin gahnawa) ---
+      // =========================================================
+      // TAP 2, 4, 6... : RIGHT PUNCH (Dakunu athin gahnawa)
+      // =========================================================
       const h = 84;
       const w = 84 * (231 / 312); // ~62px
-      ctx.drawImage(this.moves.punchRight, -w * 0.6, -h, w, h);
+      ctx.drawImage(this.moves.punchRight, -w * 0.58, -h, w, h);
 
-      // Impact blast at right fist contact on tree
-      if (ext > 0.65) {
-        this.drawPunchImpact(ctx, w * 0.38, -h * 0.68, ext, '#ffd23f');
+      // Explosive Impact blast at right fist contact on tree
+      if (ext > 0.6) {
+        this.drawPunchImpact(ctx, w * 0.4, -h * 0.68, ext, '#ffd23f');
       }
 
     } else {
-      // --- IDLE COMBAT STANCE ---
-      // Ready posture facing tree with breathing bob
-      if (this.moves.punchLeft.complete) {
-        const h = 84;
-        const w = 84 * (231 / 310);
-        // Subtle breathing scale
+      // =========================================================
+      // IDLE STANCE: NEUTRAL READY GUARD FACING THE TREE
+      // =========================================================
+      if (this.moves.readyRight.complete) {
+        const h = 86;
+        const w = 86 * (121 / 518); // ~20px
         const breathX = 1 + Math.sin(clock * 5) * 0.02;
         const breathY = 1 - Math.sin(clock * 5) * 0.02;
         ctx.scale(breathX, breathY);
-        ctx.drawImage(this.moves.punchLeft, -w * 0.6, -h, w, h);
+        ctx.drawImage(this.moves.readyRight, -w / 2, -h, w, h);
+
+        // Subtle wind flutter on scarf
+        const wind = Math.sin(clock * 8);
+        ctx.fillStyle = '#b52424';
+        ctx.beginPath();
+        ctx.ellipse(-w / 2 + 2, -h + 28 + wind * 2, 3, 5, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (this.moves.punchLeft.complete) {
+        const h = 84;
+        const w = 84 * (231 / 310);
+        ctx.drawImage(this.moves.punchLeft, -w * 0.58, -h, w, h);
       }
     }
 
@@ -187,7 +191,7 @@ export class SkinRenderer {
   }
 
   /**
-   * Explosive Punch / Kick Impact Shockwave at point of contact on the wood trunk
+   * Explosive Punch Impact Shockwave at point of contact on the wood trunk
    */
   drawPunchImpact(ctx, impactX, impactY, intensity, color = '#ffd23f') {
     ctx.save();
