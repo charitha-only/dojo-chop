@@ -179,6 +179,43 @@ export class AudioManager {
       this.tone('triangle', f, 0, 0.25, 0.2, t + idx * 0.08);
     });
   }
+
+  playExplosion() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    this.noise(0.45, 260, 1.0, t);
+    this.tone('sine', 130, 28, 0.5, 0.9, t);
+    this.tone('sawtooth', 100, 22, 0.38, 0.7, t);
+  }
+
+  playTimeBoost() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    this.tone('sine', 523, 1046, 0.22, 0.3, t);
+    this.tone('triangle', 659, 1318, 0.28, 0.35, t + 0.05);
+    this.tone('sine', 1046, 1568, 0.35, 0.25, t + 0.1);
+  }
+
+  playMagnet() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    this.tone('sawtooth', 330, 660, 0.25, 0.22, t);
+    this.tone('sine', 440, 880, 0.3, 0.28, t + 0.06);
+    this.tone('triangle', 660, 1320, 0.35, 0.25, t + 0.12);
+  }
+
+  playLevelUp() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    this.tone('sawtooth', 130, 45, 0.6, 0.5, t); // Low taiko roar
+    [329.63, 392.00, 493.88, 587.33, 659.25, 987.77].forEach((f, idx) => {
+      this.tone('triangle', f, 0, 0.4, 0.25, t + idx * 0.07);
+    });
+  }
 }
 
 export const audio = new AudioManager();

@@ -30,5 +30,21 @@ export const Haptics = {
 
   defeat() {
     this.vibrate([80, 50, 150]); // Heavy defeat thud
+  },
+
+  explosion() {
+    this.vibrate([40, 30, 80, 40, 140]); // Violent blast rumble
+  },
+
+  timeBoost() {
+    this.vibrate([15, 20, 30]); // Refresh pulse
+  },
+
+  magnet() {
+    this.vibrate([25, 20, 25, 20, 35]); // Electric pulse
+  },
+
+  levelUp() {
+    this.vibrate([50, 30, 50, 30, 100]); // Grand fanfare vibration
   }
 };

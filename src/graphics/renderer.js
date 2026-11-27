@@ -72,9 +72,9 @@ export class GameRenderer {
   }
 
   /**
-   * Exact Tree Trunk Segment & Branches extracted directly from user's image
+   * Exact Tree Trunk Segment, Branches & Special Items (Coins, Time, Magnet, Bomb)
    */
-  drawSegment(y, seg, idx = 0) {
+  drawSegment(y, seg, idx = 0, level = 1, clock = 0) {
     const x = this.TX - this.TW / 2;
     const ctx = this.ctx;
 
@@ -86,16 +86,26 @@ export class GameRenderer {
       ctx.fillRect(x, y, 4, this.SH);
       ctx.fillRect(x + this.TW - 4, y, 4, this.SH);
     } else {
-      // High-quality procedural fallback
       const trunkGrad = ctx.createLinearGradient(x, y, x + this.TW, y);
       trunkGrad.addColorStop(0, '#5a2d12');
       trunkGrad.addColorStop(0.5, '#ad602c');
       trunkGrad.addColorStop(1, '#4a230c');
       ctx.fillStyle = trunkGrad;
       ctx.fillRect(x, y, this.TW, this.SH - 1);
-      // Iron band
       ctx.fillStyle = '#495057';
       ctx.fillRect(x, y + this.SH - 12, this.TW, 8);
+    }
+
+    // Level 2: Glowing Mystic Red Ninja Runes etched on the cedar tree
+    if (level === 2) {
+      ctx.save();
+      ctx.shadowColor = '#ff1e42';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = 'rgba(255, 40, 70, 0.75)';
+      ctx.fillRect(x + 10, y + 12, 3, 14);
+      ctx.fillRect(x + 10, y + 18, 12, 2.5);
+      ctx.fillRect(x + this.TW - 14, y + 8, 3, 16);
+      ctx.restore();
     }
 
     // 2. Draw Authentic Wooden Step Ledges & Branches
@@ -123,19 +133,21 @@ export class GameRenderer {
       }
     }
 
-    // 3. 2X Gold Coin Badge
+    // 3. SPECIAL ITEMS & POWER-UPS ON TRUNK
+    const badgeCY = y + this.SH / 2;
+
+    // A) 🪙 2X GOLD COIN
     if (seg.coin) {
       ctx.save();
       ctx.shadowColor = '#ffd23f';
       ctx.shadowBlur = 14;
-
-      const coinGrad = ctx.createRadialGradient(this.TX, y + this.SH / 2, 2, this.TX, y + this.SH / 2, 17);
+      const coinGrad = ctx.createRadialGradient(this.TX, badgeCY, 2, this.TX, badgeCY, 17);
       coinGrad.addColorStop(0, '#fff3b0');
       coinGrad.addColorStop(0.6, '#ffd23f');
       coinGrad.addColorStop(1, '#b8860b');
       ctx.fillStyle = coinGrad;
       ctx.beginPath();
-      ctx.arc(this.TX, y + this.SH / 2, 16.5, 0, Math.PI * 2);
+      ctx.arc(this.TX, badgeCY, 16.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#7a4f00';
       ctx.lineWidth = 2.5;
@@ -145,7 +157,89 @@ export class GameRenderer {
       ctx.font = 'bold 13px ' + this.FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('2X', this.TX, y + this.SH / 2 + 1);
+      ctx.fillText('2X', this.TX, badgeCY + 1);
+      ctx.restore();
+    }
+
+    // B) ⏳ TIME BOOST HOURGLASS (Refuels energy / time)
+    if (seg.time) {
+      ctx.save();
+      ctx.shadowColor = '#00f5d4';
+      ctx.shadowBlur = 16;
+      const timeGrad = ctx.createRadialGradient(this.TX, badgeCY, 2, this.TX, badgeCY, 17);
+      timeGrad.addColorStop(0, '#e0fbfc');
+      timeGrad.addColorStop(0.6, '#00f5d4');
+      timeGrad.addColorStop(1, '#007f5f');
+      ctx.fillStyle = timeGrad;
+      ctx.beginPath();
+      ctx.arc(this.TX, badgeCY, 16.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#005f73';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0a231f';
+      ctx.font = 'bold 15px ' + this.FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⏳', this.TX, badgeCY);
+      ctx.restore();
+    }
+
+    // C) 🧲 COIN MAGNET (Draws extra coins for 10s)
+    if (seg.magnet) {
+      ctx.save();
+      ctx.shadowColor = '#00bbf9';
+      ctx.shadowBlur = 16;
+      const magGrad = ctx.createRadialGradient(this.TX, badgeCY, 2, this.TX, badgeCY, 17);
+      magGrad.addColorStop(0, '#e2f6ff');
+      magGrad.addColorStop(0.6, '#00bbf9');
+      magGrad.addColorStop(1, '#00509d');
+      ctx.fillStyle = magGrad;
+      ctx.beginPath();
+      ctx.arc(this.TX, badgeCY, 16.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#00296b';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#031926';
+      ctx.font = 'bold 15px ' + this.FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🧲', this.TX, badgeCY);
+      ctx.restore();
+    }
+
+    // D) 💣 TNT BOMB BLAST (Clears 5 segments in a massive explosion)
+    if (seg.bomb) {
+      ctx.save();
+      ctx.shadowColor = '#ff3366';
+      ctx.shadowBlur = 18;
+      const bombGrad = ctx.createRadialGradient(this.TX, badgeCY, 2, this.TX, badgeCY, 17);
+      bombGrad.addColorStop(0, '#ffe3e8');
+      bombGrad.addColorStop(0.5, '#ff3366');
+      bombGrad.addColorStop(1, '#800f2f');
+      ctx.fillStyle = bombGrad;
+      ctx.beginPath();
+      ctx.arc(this.TX, badgeCY, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#370617';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Flashing spark on fuse
+      const sparkPulse = Math.sin(clock * 14) > 0;
+      if (sparkPulse) {
+        ctx.fillStyle = '#ffd23f';
+        ctx.fillRect(this.TX + 6, badgeCY - 16, 5, 5);
+      }
+
+      ctx.fillStyle = '#2b000b';
+      ctx.font = 'bold 15px ' + this.FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💣', this.TX, badgeCY);
       ctx.restore();
     }
   }
@@ -172,88 +266,124 @@ export class GameRenderer {
       ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
     }
 
+    const isStage2 = game.level === 2;
+
     // --- 1. RENDER CLEAN SUNSET TEMPLE BACKGROUND (No Tree Behind!) ---
     if (this.sunsetLoaded || (this.sunsetBg.complete && this.sunsetBg.naturalWidth > 0)) {
       const bgW = this.sunsetBg.width || 1024;
       const bgH = this.sunsetBg.height || 571;
       const scale = H / bgH; // Scale to cover height (approx 1.12)
-      const renderW = bgW * scale; // Approx 1148px
+      const renderW = bgW * scale;
       const parallax = game.side * 10;
       const renderX = (W - renderW) / 2 + parallax;
 
       ctx.drawImage(this.sunsetBg, renderX, 0, renderW, H);
 
-      // Warm Sunset Sun Pulse & God Rays (Full uninterrupted golden sun circle!)
-      const sunPulse = 0.2 + Math.sin(game.clock * 2) * 0.08;
-      const sunGrad = ctx.createRadialGradient(W / 2 + parallax * 0.4, GY - 70, 15, W / 2, GY - 70, 260);
-      sunGrad.addColorStop(0, `rgba(255, 210, 63, ${sunPulse + 0.12})`);
-      sunGrad.addColorStop(0.5, `rgba(240, 138, 75, ${sunPulse * 0.55})`);
-      sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = sunGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Nightfall darken transition as chops increase
-      if (game.dispC > 60) {
-        const nightAlpha = Math.min(0.72, (game.dispC - 60) / 120);
-        ctx.fillStyle = `rgba(14, 10, 32, ${nightAlpha})`;
+      if (isStage2) {
+        // ==============================================================
+        // STAGE 2 (3000+ SCORE): BLOOD MOON VOLCANIC DOJO!
+        // ==============================================================
+        // Deep Blood Moon crimson overlay
+        ctx.fillStyle = 'rgba(85, 8, 28, 0.52)';
         ctx.fillRect(0, 0, W, H);
 
-        // Stars emerge at night
-        ctx.fillStyle = `rgba(255, 255, 255, ${nightAlpha * 0.9})`;
-        this.stars.forEach(s => ctx.fillRect(s.x, s.y, s.r, s.r));
+        // Giant Blood Moon Corona
+        const moonPulse = 0.35 + Math.sin(game.clock * 3) * 0.12;
+        const bloodMoonGrad = ctx.createRadialGradient(W / 2 + parallax * 0.4, GY - 70, 25, W / 2 + parallax * 0.4, GY - 70, 280);
+        bloodMoonGrad.addColorStop(0, `rgba(255, 30, 66, ${moonPulse + 0.3})`);
+        bloodMoonGrad.addColorStop(0.4, `rgba(217, 4, 41, ${moonPulse * 0.8})`);
+        bloodMoonGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = bloodMoonGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Occasional mystic thunder flash
+        if (Math.sin(game.clock * 7) > 0.96) {
+          ctx.fillStyle = 'rgba(255, 120, 150, 0.22)';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+      } else {
+        // ==============================================================
+        // STAGE 1 (0 - 2999 SCORE): GOLDEN SUNSET PAGODA SHRINE
+        // ==============================================================
+        const sunPulse = 0.2 + Math.sin(game.clock * 2) * 0.08;
+        const sunGrad = ctx.createRadialGradient(W / 2 + parallax * 0.4, GY - 70, 15, W / 2, GY - 70, 260);
+        sunGrad.addColorStop(0, `rgba(255, 210, 63, ${sunPulse + 0.12})`);
+        sunGrad.addColorStop(0.5, `rgba(240, 138, 75, ${sunPulse * 0.55})`);
+        sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Nightfall darken transition as chops increase
+        if (game.dispC > 60) {
+          const nightAlpha = Math.min(0.72, (game.dispC - 60) / 120);
+          ctx.fillStyle = `rgba(14, 10, 32, ${nightAlpha})`;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${nightAlpha * 0.9})`;
+          this.stars.forEach(s => ctx.fillRect(s.x, s.y, s.r, s.r));
+        }
       }
 
     } else {
-      // Fallback Sky gradient while image loads
       const sky = ctx.createLinearGradient(0, 0, 0, GY);
-      sky.addColorStop(0, '#f08a4b');
-      sky.addColorStop(1, '#ffd23f');
+      sky.addColorStop(0, isStage2 ? '#9d0208' : '#f08a4b');
+      sky.addColorStop(1, isStage2 ? '#370617' : '#ffd23f');
       ctx.fillStyle = sky;
       ctx.fillRect(-20, -20, W + 40, H + 40);
     }
 
     // --- 2. Ground Platform (Ancient Stone Dojo Floor) ---
     const groundGrad = ctx.createLinearGradient(0, GY, 0, H);
-    groundGrad.addColorStop(0, '#2e1c14');
-    groundGrad.addColorStop(0.1, '#4a2d1e');
-    groundGrad.addColorStop(1, '#1a100b');
+    groundGrad.addColorStop(0, isStage2 ? '#24080a' : '#2e1c14');
+    groundGrad.addColorStop(0.1, isStage2 ? '#3d0c10' : '#4a2d1e');
+    groundGrad.addColorStop(1, isStage2 ? '#120405' : '#1a100b');
     ctx.fillStyle = groundGrad;
     ctx.fillRect(0, GY, W, H - GY);
 
     // Stone trim curb
-    ctx.fillStyle = '#6b4226';
+    ctx.fillStyle = isStage2 ? '#9d0208' : '#6b4226';
     ctx.fillRect(0, GY, W, 5);
 
-    // --- 3. Floating Weather Particles (Sakura & Autumn Leaves) ---
+    // --- 3. Floating Weather Particles ---
     this.particles.forEach(p => {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot + game.clock * 2);
 
-      if (p.type === 'sakura') {
-        ctx.fillStyle = '#ff758f';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.s * 1.4, p.s * 0.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffccd5';
-        ctx.fillRect(-1, -1, 2, 2);
+      if (isStage2) {
+        // Stage 2: Fiery Volcanic Embers drifting upward!
+        p.y -= 25 * 0.016; // Drift up
+        if (p.y < -10) p.y = H + 10;
+        ctx.fillStyle = Math.random() < 0.5 ? '#ff4d6d' : '#ffb703';
+        ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
       } else {
-        ctx.fillStyle = '#f08a4b';
-        ctx.beginPath();
-        ctx.moveTo(0, -p.s);
-        ctx.lineTo(p.s * 1.2, 0);
-        ctx.lineTo(0, p.s);
-        ctx.lineTo(-p.s * 0.8, 0);
-        ctx.closePath();
-        ctx.fill();
+        // Stage 1: Sakura & Autumn Leaves falling downward
+        if (p.type === 'sakura') {
+          ctx.fillStyle = '#ff758f';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.s * 1.4, p.s * 0.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffccd5';
+          ctx.fillRect(-1, -1, 2, 2);
+        } else {
+          ctx.fillStyle = '#f08a4b';
+          ctx.beginPath();
+          ctx.moveTo(0, -p.s);
+          ctx.lineTo(p.s * 1.2, 0);
+          ctx.lineTo(0, p.s);
+          ctx.lineTo(-p.s * 0.8, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
       ctx.restore();
     });
 
-    // --- 4. Central Playable Tree Trunk (The tree from the image!) ---
+    // --- 4. Central Playable Tree Trunk ---
     game.segs.forEach((s, idx) => {
       const y = GY - (idx + 1) * SH - game.drop;
-      if (y > -SH && y < GY) this.drawSegment(y, s, idx);
+      if (y > -SH && y < GY) this.drawSegment(y, s, idx, game.level, game.clock);
     });
 
     // Flying Cut Chunks with 3D rotation
@@ -262,12 +392,12 @@ export class GameRenderer {
       ctx.translate(ch.x, ch.y + SH / 2);
       ctx.rotate(ch.r);
       ctx.translate(-TX, -SH / 2);
-      this.drawSegment(0, ch.s, 0);
+      this.drawSegment(0, ch.s, 0, game.level, game.clock);
       ctx.restore();
     });
 
-    // Flying Wood Chips
-    ctx.fillStyle = '#ad602c';
+    // Flying Wood Chips / Blast Sparks
+    ctx.fillStyle = isStage2 ? '#ffb703' : '#ad602c';
     game.chips.forEach(p => ctx.fillRect(p.x, p.y, 5, 5));
 
     // --- 5. 3D Character Facing the Tree & Punching With Hands ---
@@ -280,9 +410,24 @@ export class GameRenderer {
       ctx.globalAlpha = 1;
     });
 
+    // --- 6. LEVEL UP BANNER ANIMATION (STAGE 2: 3000+ SCORE) ---
+    if (game.levelBanner) {
+      ctx.save();
+      const bannerPulse = 0.8 + Math.sin(game.clock * 10) * 0.2;
+      ctx.fillStyle = 'rgba(15, 3, 8, 0.88)';
+      ctx.fillRect(0, H / 2 - 55, W, 110);
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, H / 2 - 55, W, 110);
+
+      this.drawText(game.levelBanner.text, W / 2, H / 2 - 20, 20, '#ffd23f');
+      this.drawText(game.levelBanner.sub, W / 2, H / 2 + 15, 14, '#ff4d6d');
+      ctx.restore();
+    }
+
     ctx.restore();
 
-    // --- 6. HUD ---
+    // --- 7. HUD ---
     if (game.state !== 'menu') {
       this.renderHUD(game);
     }
@@ -290,7 +435,8 @@ export class GameRenderer {
 
   renderHUD(game) {
     const { ctx, W } = this;
-    // Energy / Timer bar
+
+    // Energy background bar
     ctx.fillStyle = '#ffd23f';
     ctx.beginPath();
     [[28, 14], [20, 24], [26, 24], [22, 34], [34, 21], [27, 21]].forEach((p, j) =>
@@ -298,27 +444,36 @@ export class GameRenderer {
     );
     ctx.fill();
 
-    // Energy background bar
     ctx.fillStyle = 'rgba(10, 6, 18, 0.65)';
     ctx.fillRect(42, 16, 170, 14);
     // Dynamic energy fill
     ctx.fillStyle = this.mixColors('#e03a2f', '#ffd23f', game.energy);
     ctx.fillRect(44, 18, 166 * game.energy, 10);
 
-    // Active 2X multiplier banner
+    // Active Multiplier / Power-ups Banner
+    let bannerOffset = 230;
     if (game.mult > 1) {
-      this.drawText('2X  ' + Math.ceil(game.multT) + 's', 260, 23, 16, '#ffd23f');
+      this.drawText('2X ' + Math.ceil(game.multT) + 's', bannerOffset, 23, 15, '#ffd23f');
+      bannerOffset += 55;
+    }
+    if (game.magnetTimer > 0) {
+      this.drawText('🧲 ' + Math.ceil(game.magnetTimer) + 's', bannerOffset, 23, 15, '#00bbf9');
     }
 
+    // Stage Badge (STAGE 1 vs STAGE 2)
+    const stageText = game.level === 2 ? '🔥 STAGE 2: BLOOD MOON' : 'STAGE 1: SUNSET DOJO';
+    const stageColor = game.level === 2 ? '#ff4d6d' : '#ff9a8a';
+    this.drawText(stageText, W / 2, 50, 12, stageColor);
+
     // Score & Chops Counter
-    this.drawText(String(game.score), W / 2, 75, 46, '#ffffff');
-    this.drawText('CHOPS ' + game.chops, W / 2, 106, 14, '#ffd23f');
+    this.drawText(String(game.score), W / 2, 82, 46, '#ffffff');
+    this.drawText('CHOPS ' + game.chops, W / 2, 112, 14, '#ffd23f');
 
     // Combo Counter
     if (game.combo >= 3) {
       const comboColor = game.combo >= 20 ? '#ff4d6d' : (game.combo >= 10 ? '#ffd23f' : '#00f5d4');
       const comboText = `${game.combo}x COMBO!`;
-      this.drawText(comboText, W / 2, 134, 18, comboColor);
+      this.drawText(comboText, W / 2, 138, 18, comboColor);
     }
   }
 }

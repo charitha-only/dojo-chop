@@ -50,10 +50,20 @@ export class GameEngine {
       b = Math.random() < 0.5 ? -1 : 1;
       if (prevB && b === -prevB) b = 0; // Avoid impossible instant switches
     }
-    return {
-      b,
-      coin: b === 0 && Math.random() < 0.12 // 12% chance for coin segment
-    };
+    let coin = false, time = false, magnet = false, bomb = false;
+    if (b === 0) {
+      const rand = Math.random();
+      if (rand < 0.10) {
+        coin = true; // 10% chance
+      } else if (rand < 0.16) {
+        time = true; // 6% chance Hourglass (+Time boost)
+      } else if (rand < 0.22) {
+        magnet = true; // 6% chance Coin Magnet
+      } else if (rand < 0.27) {
+        bomb = true; // 5% chance TNT Bomb Blast
+      }
+    }
+    return { b, coin, time, magnet, bomb };
   }
 
   reset() {
@@ -87,6 +97,9 @@ export class GameEngine {
     this.punch = 0;
     this.punchTotal = 0.18;
     this.punchHand = 0;
+    this.level = 1;
+    this.levelBanner = null;
+    this.magnetTimer = 0;
     if (this.onStateChange) this.onStateChange(this.state);
   }
 
@@ -180,19 +193,90 @@ export class GameEngine {
       col: this.mult > 1 || comboMult > 1 ? '#ffd23f' : '#ffffff'
     });
 
-    // Coin collected?
+    // 1. Time Boost Hourglass (+Time)
+    if (s0.time) {
+      this.energy = Math.min(1.0, this.energy + 0.45);
+      audio.playTimeBoost();
+      Haptics.timeBoost();
+      this.texts.push({
+        x: TX,
+        y: GY - 145,
+        t: 1.2,
+        txt: '⏳ +TIME BOOST!',
+        col: '#00f5d4'
+      });
+    }
+
+    // 2. Coin Magnet (Pulls extra coins for 10s)
+    if (s0.magnet) {
+      this.magnetTimer = 10.0;
+      audio.playMagnet();
+      Haptics.magnet();
+      this.texts.push({
+        x: TX,
+        y: GY - 145,
+        t: 1.2,
+        txt: '🧲 COIN MAGNET 10s!',
+        col: '#00bbf9'
+      });
+    }
+
+    // 3. TNT Bomb Blast (clears next 4 segments safely with explosion!)
+    if (s0.bomb) {
+      audio.playExplosion();
+      Haptics.explosion();
+      this.shake = 28;
+      this.score += 200;
+      this.chops += 4;
+      this.texts.push({
+        x: TX,
+        y: GY - 160,
+        t: 1.3,
+        txt: '💣 5X TNT BLAST! +200',
+        col: '#ff3366'
+      });
+
+      // Blast next 4 segments away safely
+      const blastCount = Math.min(4, this.segs.length - 2);
+      for (let bi = 0; bi < blastCount; bi++) {
+        const blasted = this.segs.shift();
+        const blastSide = (bi % 2 === 0 ? 1 : -1);
+        this.chunks.push({
+          x: TX,
+          y: GY - SH * (bi + 2),
+          vx: blastSide * (320 + Math.random() * 160),
+          vy: -420 - Math.random() * 150,
+          r: 0,
+          vr: blastSide * (8 + Math.random() * 6),
+          s: blasted
+        });
+        for (let j = 0; j < 6; j++) {
+          this.chips.push({
+            x: TX + (Math.random() - 0.5) * 40,
+            y: GY - SH * (bi + 1),
+            vx: (Math.random() - 0.5) * 450,
+            vy: -Math.random() * 400,
+            t: 0.8
+          });
+        }
+        this.segs.push(this.gen(this.segs[this.segs.length - 1].b));
+      }
+    }
+
+    // 4. Coin collected
     if (s0.coin) {
       this.mult = 2;
       this.multT = 8;
-      this.coinsThisRun += 3; // +3 gold coins!
-      storage.addCoins(3);
+      const coinGain = this.magnetTimer > 0 ? 6 : 3;
+      this.coinsThisRun += coinGain;
+      storage.addCoins(coinGain);
       audio.playCoin();
       Haptics.coin();
       this.texts.push({
         x: TX,
         y: GY - 150,
         t: 1.1,
-        txt: '+3 🪙 2X SPEED!',
+        txt: `+${coinGain} 🪙 ${this.magnetTimer > 0 ? '🧲 ' : ''}2X SPEED!`,
         col: '#ffd23f'
       });
     }
@@ -271,6 +355,26 @@ export class GameEngine {
         this.multT -= dt;
         if (this.multT <= 0) this.mult = 1;
       }
+
+      // Magnet timer
+      if (this.magnetTimer > 0) {
+        this.magnetTimer -= dt;
+        if (this.magnetTimer <= 0) this.magnetTimer = 0;
+      }
+
+      // Level 2 Progression (3000+ score triggers Stage 2: Blood Moon Dojo!)
+      if (this.score >= 3000 && this.level === 1) {
+        this.level = 2;
+        this.levelBanner = { text: '🔥 STAGE 2: BLOOD MOON DOJO! 🔥', sub: 'SCORE 3000+ REACHED!', timer: 4.0 };
+        this.shake = 26;
+        audio.playLevelUp();
+        Haptics.levelUp();
+      }
+    }
+
+    if (this.levelBanner) {
+      this.levelBanner.timer -= dt;
+      if (this.levelBanner.timer <= 0) this.levelBanner = null;
     }
 
     if (this.state === 'over') {
