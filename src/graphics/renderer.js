@@ -271,7 +271,7 @@ export class GameRenderer {
     game.chips.forEach(p => ctx.fillRect(p.x, p.y, 5, 5));
 
     // --- 5. 3D Character Facing the Tree & Punching With Hands ---
-    skinRenderer.drawPlayer(ctx, game.state, game.side, game.punch, game.overT, game.clock, game.punchHand, game.punchTotal);
+    skinRenderer.drawPlayer(ctx, game.state, game.side, game.punch, game.overT, game.clock, game.punchHand, game.punchTotal, game.combo);
 
     // Floating Points & Combo Texts
     game.texts.forEach(t => {

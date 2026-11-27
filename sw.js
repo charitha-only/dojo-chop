@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dojo-chop-v7';
+const CACHE_NAME = 'dojo-chop-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -8,11 +8,13 @@ const ASSETS = [
   './assets/tree_segment.png',
   './assets/tree_branch_left.png',
   './assets/tree_branch_right.png',
+  './assets/shinobi_moves.jpg',
+  './assets/shinobi_punch_left.png',
+  './assets/shinobi_punch_right.png',
+  './assets/shinobi_duck.png',
+  './assets/shinobi_kick.png',
   './assets/shinobi_sheet.jpg',
   './assets/shinobi_side.png',
-  './assets/shinobi_chop.png',
-  './assets/shinobi_front.png',
-  './assets/shinobi_kick.png',
   './src/main.js',
   './src/config.js',
   './src/storage.js',
