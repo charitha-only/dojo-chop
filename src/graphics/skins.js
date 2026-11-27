@@ -29,8 +29,10 @@ export class SkinRenderer {
   drawPlayer(ctx, state, side, punch, overT, clock) {
     const { TX, TW, GY } = CONFIG.CANVAS;
     // Position adjacent to tree trunk
-    const px = TX + side * (TW / 2 + 22);
-    const facing = -side; // -1 if on right, 1 if on left (faces the tree trunk)
+    const px = TX + side * (TW / 2 + 20);
+    // facing = side: when on left (side = -1) scale(-1, 1) flips sprite to face RIGHT (towards tree).
+    // when on right (side = 1) scale(1, 1) keeps sprite facing LEFT (towards tree).
+    const facing = side;
 
     ctx.save();
     ctx.translate(px, GY);

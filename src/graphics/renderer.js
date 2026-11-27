@@ -16,13 +16,21 @@ export class GameRenderer {
     this.TW = CONFIG.CANVAS.TW;
     this.FONT = CONFIG.CANVAS.FONT;
 
-    // Load User's Sunset Temple Environment
+    // 1. Clean Sunset Temple Environment (Background tree removed, full sun exposed!)
     this.sunsetBg = new Image();
-    this.sunsetBg.src = 'assets/bg_temple_sunset.jpg';
+    this.sunsetBg.src = 'assets/bg_temple_clean.jpg';
     this.sunsetLoaded = false;
     this.sunsetBg.onload = () => {
       this.sunsetLoaded = true;
     };
+
+    // 2. Exact Playable Tree Trunk & Branches extracted from user's image
+    this.treeSegImg = new Image();
+    this.treeSegImg.src = 'assets/tree_segment.png';
+    this.branchLeftImg = new Image();
+    this.branchLeftImg.src = 'assets/tree_branch_left.png';
+    this.branchRightImg = new Image();
+    this.branchRightImg.src = 'assets/tree_branch_right.png';
 
     // Responsive setup
     this.resize();
@@ -64,107 +72,63 @@ export class GameRenderer {
   }
 
   /**
-   * 3D Iron-Banded Ancient Cedar Trunk matching Image 2
+   * Exact Tree Trunk Segment & Branches extracted directly from user's image
    */
   drawSegment(y, seg, idx = 0) {
     const x = this.TX - this.TW / 2;
     const ctx = this.ctx;
 
-    // 1. 3D Cylindrical Cedar Wood Texture
-    const trunkGrad = ctx.createLinearGradient(x, y, x + this.TW, y);
-    trunkGrad.addColorStop(0, '#5a2d12');   // Left edge shadow
-    trunkGrad.addColorStop(0.2, '#87461d');
-    trunkGrad.addColorStop(0.5, '#ad602c'); // Center bark highlight
-    trunkGrad.addColorStop(0.85, '#87461d');
-    trunkGrad.addColorStop(1, '#4a230c');   // Right shadow
-    ctx.fillStyle = trunkGrad;
-    ctx.fillRect(x, y, this.TW, this.SH - 1);
-
-    // Vertical bark grain strips
-    ctx.fillStyle = 'rgba(40, 15, 5, 0.35)';
-    ctx.fillRect(x + 12, y, 2.5, this.SH - 1);
-    ctx.fillRect(x + 28, y, 1.8, this.SH - 1);
-    ctx.fillRect(x + 42, y, 2, this.SH - 1);
-
-    // Bark highlight seam
-    ctx.fillStyle = 'rgba(255, 190, 120, 0.25)';
-    ctx.fillRect(x + 20, y, 2, this.SH - 1);
-
-    // Trunk joint crease
-    ctx.fillStyle = '#301305';
-    ctx.fillRect(x, y + this.SH - 3, this.TW, 3);
-
-    // 2. Steel Iron Reinforcement Band with Rivets (as in Image 2)
-    const bandY = y + this.SH - 14;
-    const ironGrad = ctx.createLinearGradient(x, bandY, x + this.TW, bandY);
-    ironGrad.addColorStop(0, '#2d303a');
-    ironGrad.addColorStop(0.3, '#5c6375');
-    ironGrad.addColorStop(0.6, '#8e96aa'); // Specular steel reflection
-    ironGrad.addColorStop(1, '#23262e');
-    ctx.fillStyle = ironGrad;
-    ctx.fillRect(x - 1, bandY, this.TW + 2, 7);
-
-    // Iron Band Rivets (screws)
-    ctx.fillStyle = '#181a20';
-    [6, 18, 30, 42, 50].forEach(rx => {
-      ctx.fillRect(x + rx, bandY + 2, 2, 2.5);
-    });
-
-    // 3. Shimenawa Sacred Straw Rope Wrap (Every 3rd segment)
-    if (idx % 3 === 1) {
-      const ropeY = y + 8;
-      ctx.fillStyle = '#d4a373';
-      ctx.fillRect(x - 2, ropeY, this.TW + 4, 5);
-      ctx.fillStyle = '#faedcd';
-      for (let rx = 0; rx < this.TW; rx += 7) {
-        ctx.fillRect(x + rx, ropeY, 3, 5);
-      }
+    // 1. Draw Authentic Cedar Wood Trunk Segment with Iron Band & Rivets
+    if (this.treeSegImg.complete && this.treeSegImg.naturalWidth > 0) {
+      ctx.drawImage(this.treeSegImg, x, y, this.TW, this.SH);
+      // Soft ambient 3D cylinder edge shadows
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(x, y, 4, this.SH);
+      ctx.fillRect(x + this.TW - 4, y, 4, this.SH);
+    } else {
+      // High-quality procedural fallback
+      const trunkGrad = ctx.createLinearGradient(x, y, x + this.TW, y);
+      trunkGrad.addColorStop(0, '#5a2d12');
+      trunkGrad.addColorStop(0.5, '#ad602c');
+      trunkGrad.addColorStop(1, '#4a230c');
+      ctx.fillStyle = trunkGrad;
+      ctx.fillRect(x, y, this.TW, this.SH - 1);
+      // Iron band
+      ctx.fillStyle = '#495057';
+      ctx.fillRect(x, y + this.SH - 12, this.TW, 8);
     }
 
-    // 4. Branch / Wooden Step Ledge matching Image 2
+    // 2. Draw Authentic Wooden Step Ledges & Branches
     if (seg.b) {
-      const isLeft = seg.b < 0;
-      const bx = isLeft ? x - 68 : x + this.TW;
-      const branchY = y + this.SH / 2 - 8;
-
-      // Wooden Plank Step Ledge
-      const branchGrad = ctx.createLinearGradient(bx, branchY, bx + 68, branchY);
-      branchGrad.addColorStop(0, isLeft ? '#4a230c' : '#87461d');
-      branchGrad.addColorStop(1, isLeft ? '#87461d' : '#4a230c');
-      ctx.fillStyle = branchGrad;
-      ctx.fillRect(bx, branchY, 68, 15);
-
-      // Top highlight of branch step
-      ctx.fillStyle = '#ad602c';
-      ctx.fillRect(bx, branchY, 68, 3.5);
-
-      // Support bracket underneath
-      ctx.fillStyle = '#3a1a08';
-      ctx.beginPath();
-      if (isLeft) {
-        ctx.moveTo(x, branchY + 15);
-        ctx.lineTo(x, branchY + 24);
-        ctx.lineTo(x - 20, branchY + 15);
+      if (seg.b < 0) {
+        // Left Branch Ledge
+        const bx = x - 64;
+        const by = y + this.SH / 2 - 14;
+        if (this.branchLeftImg.complete && this.branchLeftImg.naturalWidth > 0) {
+          ctx.drawImage(this.branchLeftImg, bx, by, 66, 32);
+        } else {
+          ctx.fillStyle = '#6b3515';
+          ctx.fillRect(bx, by, 64, 14);
+        }
       } else {
-        ctx.moveTo(x + this.TW, branchY + 15);
-        ctx.lineTo(x + this.TW, branchY + 24);
-        ctx.lineTo(x + this.TW + 20, branchY + 15);
+        // Right Branch Ledge
+        const bx = x + this.TW - 2;
+        const by = y + this.SH / 2 - 16;
+        if (this.branchRightImg.complete && this.branchRightImg.naturalWidth > 0) {
+          ctx.drawImage(this.branchRightImg, bx, by, 66, 36);
+        } else {
+          ctx.fillStyle = '#6b3515';
+          ctx.fillRect(bx, by, 64, 14);
+        }
       }
-      ctx.fill();
-
-      // Gnarled wood branch tip
-      ctx.fillStyle = '#2d1406';
-      const tipX = isLeft ? bx + 4 : bx + 62;
-      ctx.fillRect(tipX, branchY - 2, 6, 8);
     }
 
-    // 5. 2X Gold Coin Badge
+    // 3. 2X Gold Coin Badge
     if (seg.coin) {
       ctx.save();
       ctx.shadowColor = '#ffd23f';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 14;
 
-      // Golden coin circle
       const coinGrad = ctx.createRadialGradient(this.TX, y + this.SH / 2, 2, this.TX, y + this.SH / 2, 17);
       coinGrad.addColorStop(0, '#fff3b0');
       coinGrad.addColorStop(0.6, '#ffd23f');
@@ -208,24 +172,22 @@ export class GameRenderer {
       ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
     }
 
-    // --- 1. RENDER USER'S SUNSET TEMPLE ENVIRONMENT (Image 2) ---
+    // --- 1. RENDER CLEAN SUNSET TEMPLE BACKGROUND (No Tree Behind!) ---
     if (this.sunsetLoaded || (this.sunsetBg.complete && this.sunsetBg.naturalWidth > 0)) {
-      // Dynamic scaling to cover 360x640 canvas
       const bgW = this.sunsetBg.width || 1024;
       const bgH = this.sunsetBg.height || 571;
       const scale = H / bgH; // Scale to cover height (approx 1.12)
       const renderW = bgW * scale; // Approx 1148px
-      // Dynamic camera parallax panning with character side
-      const parallax = game.side * 12;
+      const parallax = game.side * 10;
       const renderX = (W - renderW) / 2 + parallax;
 
       ctx.drawImage(this.sunsetBg, renderX, 0, renderW, H);
 
-      // Warm Sunset Sun Pulse & God Rays
+      // Warm Sunset Sun Pulse & God Rays (Full uninterrupted golden sun circle!)
       const sunPulse = 0.2 + Math.sin(game.clock * 2) * 0.08;
       const sunGrad = ctx.createRadialGradient(W / 2 + parallax * 0.4, GY - 70, 15, W / 2, GY - 70, 260);
-      sunGrad.addColorStop(0, `rgba(255, 210, 63, ${sunPulse + 0.15})`);
-      sunGrad.addColorStop(0.5, `rgba(240, 138, 75, ${sunPulse * 0.6})`);
+      sunGrad.addColorStop(0, `rgba(255, 210, 63, ${sunPulse + 0.12})`);
+      sunGrad.addColorStop(0.5, `rgba(240, 138, 75, ${sunPulse * 0.55})`);
       sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, W, H);
@@ -245,7 +207,7 @@ export class GameRenderer {
       // Fallback Sky gradient while image loads
       const sky = ctx.createLinearGradient(0, 0, 0, GY);
       sky.addColorStop(0, '#f08a4b');
-      sky.addColorStop(1, '#ffd27a');
+      sky.addColorStop(1, '#ffd23f');
       ctx.fillStyle = sky;
       ctx.fillRect(-20, -20, W + 40, H + 40);
     }
@@ -258,7 +220,7 @@ export class GameRenderer {
     ctx.fillStyle = groundGrad;
     ctx.fillRect(0, GY, W, H - GY);
 
-    // Dojo stone curb trim
+    // Stone trim curb
     ctx.fillStyle = '#6b4226';
     ctx.fillRect(0, GY, W, 5);
 
@@ -269,16 +231,13 @@ export class GameRenderer {
       ctx.rotate(p.rot + game.clock * 2);
 
       if (p.type === 'sakura') {
-        // Pink Sakura Blossom Petal
         ctx.fillStyle = '#ff758f';
         ctx.beginPath();
         ctx.ellipse(0, 0, p.s * 1.4, p.s * 0.8, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Inner petal highlight
         ctx.fillStyle = '#ffccd5';
         ctx.fillRect(-1, -1, 2, 2);
       } else {
-        // Golden Autumn Leaf
         ctx.fillStyle = '#f08a4b';
         ctx.beginPath();
         ctx.moveTo(0, -p.s);
@@ -291,7 +250,7 @@ export class GameRenderer {
       ctx.restore();
     });
 
-    // --- 4. Central Tree Trunk Segments (Image 2 Cedar Pillar) ---
+    // --- 4. Central Playable Tree Trunk (The tree from the image!) ---
     game.segs.forEach((s, idx) => {
       const y = GY - (idx + 1) * SH - game.drop;
       if (y > -SH && y < GY) this.drawSegment(y, s, idx);
@@ -311,7 +270,7 @@ export class GameRenderer {
     ctx.fillStyle = '#ad602c';
     game.chips.forEach(p => ctx.fillRect(p.x, p.y, 5, 5));
 
-    // --- 5. 3D Character (Crimson Shinobi / Equipped Skin) ---
+    // --- 5. 3D Character Facing the Tree & Punching With Hands ---
     skinRenderer.drawPlayer(ctx, game.state, game.side, game.punch, game.overT, game.clock);
 
     // Floating Points & Combo Texts

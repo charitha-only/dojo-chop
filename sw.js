@@ -1,10 +1,13 @@
-const CACHE_NAME = 'dojo-chop-v5';
+const CACHE_NAME = 'dojo-chop-v6';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
   './manifest.json',
-  './assets/bg_temple_sunset.jpg',
+  './assets/bg_temple_clean.jpg',
+  './assets/tree_segment.png',
+  './assets/tree_branch_left.png',
+  './assets/tree_branch_right.png',
   './assets/shinobi_sheet.jpg',
   './assets/shinobi_side.png',
   './assets/shinobi_chop.png',
