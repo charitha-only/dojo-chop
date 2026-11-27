@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dojo-chop-v6';
+const CACHE_NAME = 'dojo-chop-v7';
 const ASSETS = [
   './',
   './index.html',

@@ -84,6 +84,9 @@ export class GameEngine {
 
     this.state = 'play';
     window.__GAME_STATE__ = 'play';
+    this.punch = 0;
+    this.punchTotal = 0.18;
+    this.punchHand = 0;
     if (this.onStateChange) this.onStateChange(this.state);
   }
 
@@ -115,7 +118,9 @@ export class GameEngine {
     if (this.state !== 'play') return;
 
     this.side = s;
-    this.punch = 0.12;
+    this.punch = 0.18;
+    this.punchTotal = 0.18;
+    this.punchHand = (this.punchHand || 0) + 1;
 
     // Check collision before chop
     if (this.segs[0].b === s) {
