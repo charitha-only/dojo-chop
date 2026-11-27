@@ -124,9 +124,10 @@ export class AudioManager {
     this.init();
     if (!this.AC) return;
     const t = this.AC.currentTime;
-    // Wood snap + deep body punch
-    this.noise(0.08, 800 + Math.min(combo, 60) * 15, 0.85, t);
-    this.tone('sine', 180 + Math.min(combo, 40) * 4, 45, 0.12, 0.7, t);
+    // Heavy martial arts fist punch impact: wood snap crack + deep punch thump
+    this.noise(0.07, 950 + Math.min(combo, 60) * 15, 0.9, t);
+    this.tone('triangle', 240, 50, 0.1, 0.8, t); // Hard fist impact
+    this.tone('sine', 160 + Math.min(combo, 40) * 4, 38, 0.14, 0.75, t); // Body resonance
   }
 
   playCoin() {

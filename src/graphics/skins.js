@@ -78,7 +78,7 @@ export class SkinRenderer {
   }
 
   /**
-   * 100% EXACT Shinobi Striker rendering using the authentic Character Sheet artwork
+   * 100% EXACT Shinobi Striker rendering with BARE-HAND MARTIAL PUNCH / KARATE CHOP
    */
   draw100PercentShinobi(ctx, isAttacking, flash, clock, isDead) {
     ctx.save();
@@ -87,58 +87,125 @@ export class SkinRenderer {
       ctx.filter = 'brightness(200%) drop-shadow(0 0 10px #ff4d6d)';
     }
 
-    if (isAttacking && this.sprites.chop.complete) {
-      // --- ATTACK / CHOP POSE (Exact Combat Stance from Character Sheet) ---
-      // Original crop: 318x141 (Aspect: 2.25)
-      const h = 68;
-      const w = 68 * (318 / 141); // ~153px
+    const h = 88; // Standing height scaled naturally against the tree
+    const w = 88 * (121 / 518); // ~20.5px
+    const drawX = -w / 2;
+    const drawY = -h;
 
-      // Lunge slightly towards the tree trunk
-      ctx.translate(12, -h + 2);
+    if (isAttacking) {
+      // --- POWERFUL HAND PUNCH / MARTIAL KARATE CHOP ATTACK ---
+      // 1. Lunge forward towards the tree trunk with kinetic momentum
+      ctx.translate(14, 2);
 
-      // Sunset Rim Lighting Glow on the character
+      // Draw the authentic Side Profile Shinobi lunging forward
       ctx.save();
       ctx.shadowColor = 'rgba(255, 210, 63, 0.5)';
       ctx.shadowBlur = 8;
-      ctx.drawImage(this.sprites.chop, -w * 0.35, 0, w, h);
+      ctx.drawImage(this.sprites.side, drawX, drawY, w, h);
       ctx.restore();
 
-      // Gleaming Fiery Crescent Slash FX Arc
-      ctx.save();
-      ctx.shadowColor = '#ff3366';
-      ctx.shadowBlur = 16;
-      const slashGrad = ctx.createLinearGradient(0, 0, 60, -30);
-      slashGrad.addColorStop(0, 'rgba(255, 51, 102, 0)');
-      slashGrad.addColorStop(0.5, 'rgba(255, 77, 109, 0.95)');
-      slashGrad.addColorStop(1, 'rgba(255, 210, 63, 1)');
-      ctx.strokeStyle = slashGrad;
-      ctx.lineWidth = 4;
+      // Scarf blowing violently backward from the punch force
+      ctx.fillStyle = '#b52424';
       ctx.beginPath();
-      ctx.arc(32, 28, 36, -0.7, 0.7);
+      ctx.moveTo(drawX - 4, drawY + 28);
+      ctx.quadraticCurveTo(drawX - 22, drawY + 24, drawX - 34, drawY + 20);
+      ctx.lineTo(drawX - 30, drawY + 30);
+      ctx.quadraticCurveTo(drawX - 18, drawY + 32, drawX - 4, drawY + 34);
+      ctx.fill();
+
+      // --- 2. EXTENDED PUNCHING ARM (Muscular Bare Arm + Bandaged Fist Strike) ---
+      const shoulderX = drawX + w * 0.75;
+      const shoulderY = drawY + h * 0.42;
+      const fistX = shoulderX + 32; // Fist connects right on the tree trunk!
+      const fistY = shoulderY - 2;
+
+      ctx.save();
+      // Bare Upper Bicep
+      const bicepGrad = ctx.createLinearGradient(shoulderX, shoulderY, shoulderX + 12, shoulderY);
+      bicepGrad.addColorStop(0, '#e8a87c');
+      bicepGrad.addColorStop(0.5, '#f5cba7');
+      bicepGrad.addColorStop(1, '#ffdfba');
+      ctx.fillStyle = bicepGrad;
+      ctx.beginPath();
+      ctx.ellipse(shoulderX + 6, shoulderY, 7, 4.5, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bandaged Forearm (Gray Wraps matching Character Sheet)
+      const wrapGrad = ctx.createLinearGradient(shoulderX + 10, shoulderY - 5, shoulderX + 24, shoulderY + 5);
+      wrapGrad.addColorStop(0, '#8d99ae');
+      wrapGrad.addColorStop(0.5, '#edf2f4');
+      wrapGrad.addColorStop(1, '#6c757d');
+      ctx.fillStyle = wrapGrad;
+      ctx.fillRect(shoulderX + 10, shoulderY - 4.5, 14, 9);
+
+      // Wrap creases
+      ctx.strokeStyle = '#4a5568';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX + 14, shoulderY - 4.5); ctx.lineTo(shoulderX + 14, shoulderY + 4.5);
+      ctx.moveTo(shoulderX + 19, shoulderY - 4.5); ctx.lineTo(shoulderX + 19, shoulderY + 4.5);
       ctx.stroke();
 
-      // Sharp white inner cut line
+      // Clenched Striking Fist (Dark fingerless glove with metal hand-guard plate)
+      ctx.fillStyle = '#1a1d29';
+      ctx.beginPath();
+      ctx.roundRect(shoulderX + 22, shoulderY - 5.5, 11, 10.5, 2.5);
+      ctx.fill();
+
+      // Metallic hand-guard plate on knuckles
+      ctx.fillStyle = '#adb5bd';
+      ctx.fillRect(shoulderX + 24, shoulderY - 4.5, 5, 8.5);
+      ctx.fillStyle = '#f8f9fa';
+      ctx.fillRect(shoulderX + 24, shoulderY - 4.5, 2, 8.5); // Specular gleam
+
+      // Bare finger joints gripping
+      ctx.fillStyle = '#f5cba7';
+      ctx.fillRect(shoulderX + 31, shoulderY - 4, 3, 7.5);
+      ctx.restore();
+
+      // --- 3. POWERFUL HAND PUNCH IMPACT BLAST (AT FIST CONTACT POINT) ---
+      ctx.save();
+      ctx.translate(fistX + 4, fistY);
+
+      // Punch Kinetic Shockwave Ring
+      ctx.shadowColor = '#ffd23f';
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = 'rgba(255, 210, 63, 0.95)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, -1.2, 1.2);
+      ctx.stroke();
+
+      // Inner White Impact Flash
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(32, 28, 36, -0.4, 0.4);
+      ctx.arc(0, 0, 10, -0.9, 0.9);
       ctx.stroke();
+
+      // Fist Punch Speed Impact Lines (radiating into the tree)
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 2;
+      [ -0.7, -0.35, 0, 0.35, 0.7 ].forEach(angle => {
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * 8, Math.sin(angle) * 8);
+        ctx.lineTo(Math.cos(angle) * 22, Math.sin(angle) * 22);
+        ctx.stroke();
+      });
+
+      // Knuckle Impact Center Flare
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
     } else {
       // --- READY / IDLE POSE (Exact Side Profile with Katana & Scarf from Sheet) ---
-      // Original crop: 121x518 (Aspect: 0.2335)
-      const h = 88; // Standing height scaled naturally against the tree
-      const w = 88 * (121 / 518); // ~20.5px
-
       // Subtle breathing scale
       const breathX = 1 + Math.sin(clock * 5) * 0.02;
       const breathY = 1 - Math.sin(clock * 5) * 0.02;
       ctx.scale(breathX, breathY);
-
-      // Center horizontally on shadow
-      const drawX = -w / 2;
-      const drawY = -h;
 
       // Sunset Ambient Rim Glow
       ctx.save();
