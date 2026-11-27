@@ -53,9 +53,14 @@ export class StorageService {
       const unlockedSkins = Array.isArray(data.unlockedSkins) ? data.unlockedSkins : ['crimson_shinobi', 'ronin'];
       if (!unlockedSkins.includes('crimson_shinobi')) {
         unlockedSkins.unshift('crimson_shinobi');
+      }
+      
+      // Auto-equip the new Crimson Shinobi
+      if (!data.equippedSkin || data.equippedSkin === 'ronin') {
         data.equippedSkin = 'crimson_shinobi';
       }
-      return {
+
+      const result = {
         ...DEFAULT_PROFILE,
         ...data,
         settings: { ...DEFAULT_PROFILE.settings, ...(data.settings || {}) },
@@ -63,6 +68,10 @@ export class StorageService {
         unlockedMaps: Array.isArray(data.unlockedMaps) ? data.unlockedMaps : ['shrine'],
         achievements: data.achievements || {}
       };
+      
+      // Persist migration immediately
+      this.save(result);
+      return result;
     } catch (e) {
       console.warn('Error reading storage, using fallback:', e);
       return { ...DEFAULT_PROFILE, ...generateGuestId() };

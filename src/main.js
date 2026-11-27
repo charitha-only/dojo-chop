@@ -36,7 +36,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Register PWA Service Worker for Offline Play
   if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
-    navigator.serviceWorker.register('./sw.js').catch((err) => {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.update();
+    }).catch((err) => {
       console.log('SW registration note:', err);
     });
   }
