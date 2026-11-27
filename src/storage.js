@@ -20,9 +20,9 @@ const DEFAULT_PROFILE = {
   totalChops: 0,
   totalCoinsCollected: 0,
   runsPlayed: 0,
-  equippedSkin: 'ronin',
+  equippedSkin: 'crimson_shinobi',
   equippedMap: 'shrine',
-  unlockedSkins: ['ronin'],
+  unlockedSkins: ['crimson_shinobi', 'ronin'],
   unlockedMaps: ['shrine'],
   achievements: {},
   settings: {
@@ -50,11 +50,16 @@ export class StorageService {
       }
       const data = JSON.parse(raw);
       // Migrate defaults if needed
+      const unlockedSkins = Array.isArray(data.unlockedSkins) ? data.unlockedSkins : ['crimson_shinobi', 'ronin'];
+      if (!unlockedSkins.includes('crimson_shinobi')) {
+        unlockedSkins.unshift('crimson_shinobi');
+        data.equippedSkin = 'crimson_shinobi';
+      }
       return {
         ...DEFAULT_PROFILE,
         ...data,
         settings: { ...DEFAULT_PROFILE.settings, ...(data.settings || {}) },
-        unlockedSkins: Array.isArray(data.unlockedSkins) ? data.unlockedSkins : ['ronin'],
+        unlockedSkins,
         unlockedMaps: Array.isArray(data.unlockedMaps) ? data.unlockedMaps : ['shrine'],
         achievements: data.achievements || {}
       };

@@ -11,6 +11,22 @@ export const CONFIG = {
   
   SKINS: [
     {
+      id: 'crimson_shinobi',
+      name: 'Crimson Shinobi',
+      title: 'Leaf Shadow Blade',
+      desc: 'Spiky-haired rogue ninja with a flowing crimson scarf, headband, and back katana.',
+      price: 0, // Unlocked as special featured character!
+      colors: {
+        robe: '#242938',
+        belt: '#a72633',
+        scarf: '#b52424',
+        accent: '#1e2230',
+        blade: '#e8e8e8',
+        glow: '#ff4d6d'
+      },
+      icon: '🥷'
+    },
+    {
       id: 'ronin',
       name: 'Classic Ronin',
       title: 'Wandering Swordsman',
