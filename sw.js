@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dojo-chop-v3';
+const CACHE_NAME = 'dojo-chop-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,10 @@ const ASSETS = [
   './manifest.json',
   './assets/bg_temple_sunset.jpg',
   './assets/shinobi_sheet.jpg',
+  './assets/shinobi_side.png',
+  './assets/shinobi_chop.png',
+  './assets/shinobi_front.png',
+  './assets/shinobi_kick.png',
   './src/main.js',
   './src/config.js',
   './src/storage.js',
