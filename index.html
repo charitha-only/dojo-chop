@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Dojo Chop - Martial Arcade</title>
+
+  <!-- PWA & Android Meta -->
+  <meta name="theme-color" content="#120e1c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container">
+    <!-- Top Header Bar -->
+    <header class="top-header">
+      <div class="header-badge">
+        <span id="header-user">Ronin</span>
+      </div>
+      <div style="display:flex; gap: 8px;">
+        <div class="header-badge coin-badge">
+          🪙 <span id="header-coins">0</span>
+        </div>
+        <button class="btn-icon" id="btn-quick-sound" title="Toggle Sound">
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Canvas Game Viewport -->
+    <canvas id="c"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <div id="main-menu-overlay" class="menu-overlay">
+      <h1 class="game-title">DOJO CHOP</h1>
+      <p class="game-subtitle">MARTIAL TIMBER ARCADE</p>
+
+      <div class="menu-actions">
+        <button class="btn-primary" id="btn-play">⚔️ START BATTLE</button>
+        <button class="btn-secondary" id="btn-shop">🥋 DOJO SHOP</button>
+        <button class="btn-secondary" id="btn-leaderboard">🏆 RANKINGS</button>
+        <button class="btn-secondary" id="btn-badges">🎖️ ACHIEVEMENTS</button>
+        <button class="btn-secondary" id="btn-settings">⚙️ SETTINGS</button>
+      </div>
+
+      <div class="menu-hints">
+        <p>Tap <strong>LEFT</strong> or <strong>RIGHT</strong> to chop.</p>
+        <p>Avoid branches & collect 2X Coins!</p>
+      </div>
+    </div>
+
+    <!-- Shop Modal (Skins, Maps, Coin Store) -->
+    <div id="shop-modal" class="game-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">🥋 DOJO SHOP</h2>
+        <button class="btn-icon btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body" id="shop-items-container">
+        <!-- Injected via UIManager -->
+      </div>
+    </div>
+
+    <!-- Leaderboard Modal (Ranks: Top Score, Top Coins, Max Combo) -->
+    <div id="leaderboard-modal" class="game-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">🏆 GLOBAL RANKINGS</h2>
+        <button class="btn-icon btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body" id="leaderboard-list-container">
+        <!-- Injected via UIManager -->
+      </div>
+    </div>
+
+    <!-- Achievements Modal -->
+    <div id="achievements-modal" class="game-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">🎖️ BADGES & ACHIEVEMENTS</h2>
+        <button class="btn-icon btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body" id="achievements-list-container">
+        <!-- Injected via UIManager -->
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="game-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">⚙️ SETTINGS</h2>
+        <button class="btn-icon btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body" id="settings-content-container">
+        <!-- Injected via UIManager -->
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="game-over-modal" class="game-modal">
+      <div class="modal-header" style="justify-content: center;">
+        <h2 class="modal-title" style="color: #ff6b6b; font-size: 28px;">DEFEATED</h2>
+      </div>
+      <div class="modal-body" style="text-align: center;">
+        <div class="game-over-stats">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span class="stat-val" id="go-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">HIGH SCORE</span>
+            <span class="stat-val" id="go-best">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TOTAL CHOPS</span>
+            <span class="stat-val" id="go-chops">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">MAX COMBO</span>
+            <span class="stat-val" id="go-combo">0x</span>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <span style="color: var(--gold); font-size: 18px; font-weight: bold;" id="go-coins">+0 🪙</span>
+        </div>
+
+        <div class="menu-actions" style="margin: 0 auto;">
+          <button class="btn-primary" id="btn-retry">🔄 PLAY AGAIN</button>
+          <button class="btn-secondary" id="btn-gameover-shop">🥋 VISIT SHOP</button>
+          <button class="btn-secondary" id="btn-gameover-menu">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Banner -->
+    <div id="toast-notification" class="toast"></div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

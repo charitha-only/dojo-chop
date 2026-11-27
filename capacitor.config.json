@@ -1,0 +1,9 @@
+{
+  "appId": "com.dojochop.game",
+  "appName": "Dojo Chop",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}

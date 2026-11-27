@@ -1,0 +1,328 @@
+import { CONFIG } from '../config.js';
+import { storage } from '../storage.js';
+import { audio } from '../audio.js';
+import { Haptics } from '../haptics.js';
+import { achievements } from '../services/achievements.js';
+import { leaderboard } from '../services/leaderboard.js';
+
+export class GameEngine {
+  constructor(renderer, onStateChange) {
+    this.renderer = renderer;
+    this.onStateChange = onStateChange;
+
+    this.state = 'menu'; // 'menu', 'play', 'over'
+    window.__GAME_STATE__ = 'menu';
+
+    this.segs = [];
+    this.side = -1; // -1 = Left, 1 = Right
+    this.score = 0;
+    this.chops = 0;
+    this.coinsThisRun = 0;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboTimer = 0;
+
+    this.energy = 1;
+    this.mult = 1;
+    this.multT = 0;
+
+    this.drop = 0;
+    this.punch = 0;
+    this.shake = 0;
+    this.overT = 0;
+    this.dispC = 0;
+    this.clock = 0;
+
+    this.chunks = [];
+    this.chips = [];
+    this.texts = [];
+
+    this.lastTime = performance.now();
+    this.bindInputs();
+    this.reset();
+    this.state = 'menu';
+    window.__GAME_STATE__ = 'menu';
+  }
+
+  gen(prevB) {
+    let b = 0;
+    if (Math.random() < 0.55) {
+      b = Math.random() < 0.5 ? -1 : 1;
+      if (prevB && b === -prevB) b = 0; // Avoid impossible instant switches
+    }
+    return {
+      b,
+      coin: b === 0 && Math.random() < 0.12 // 12% chance for coin segment
+    };
+  }
+
+  reset() {
+    this.segs = [{ b: 0 }, { b: 0 }, { b: 0 }];
+    while (this.segs.length < 14) {
+      this.segs.push(this.gen(this.segs[this.segs.length - 1].b));
+    }
+
+    this.side = -1;
+    this.score = 0;
+    this.chops = 0;
+    this.coinsThisRun = 0;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboTimer = 0;
+    this.dispC = 0;
+
+    this.energy = 1;
+    this.mult = 1;
+    this.multT = 0;
+    this.drop = 0;
+    this.punch = 0;
+    this.shake = 0;
+
+    this.chunks = [];
+    this.chips = [];
+    this.texts = [];
+
+    this.state = 'play';
+    window.__GAME_STATE__ = 'play';
+    if (this.onStateChange) this.onStateChange(this.state);
+  }
+
+  die() {
+    this.state = 'over';
+    window.__GAME_STATE__ = 'over';
+    this.shake = 16;
+    this.overT = 0;
+
+    audio.playGameOver();
+    Haptics.defeat();
+
+    // Record stats
+    const runStats = {
+      score: this.score,
+      chops: this.chops,
+      maxCombo: this.maxCombo,
+      coinsCollected: this.coinsThisRun
+    };
+
+    storage.recordRun(runStats);
+    achievements.checkAchievements(runStats);
+    leaderboard.submitScore(this.score, this.chops, this.maxCombo);
+
+    if (this.onStateChange) this.onStateChange(this.state, runStats);
+  }
+
+  act(s) {
+    if (this.state !== 'play') return;
+
+    this.side = s;
+    this.punch = 0.12;
+
+    // Check collision before chop
+    if (this.segs[0].b === s) {
+      this.die();
+      return;
+    }
+
+    // Chop successful!
+    const s0 = this.segs.shift();
+    this.combo++;
+    this.comboTimer = 1.1; // 1.1 seconds to keep combo alive
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+    // Multiplier calculation with combo bonus
+    const comboMult = this.combo >= 30 ? 3 : (this.combo >= 15 ? 2 : 1);
+    const earnedPoints = 10 * this.mult * comboMult;
+    this.score += earnedPoints;
+    this.chops++;
+
+    audio.playChop(this.combo);
+    Haptics.chop();
+
+    if (this.combo % 10 === 0 && this.combo > 0) {
+      audio.playComboChime(this.combo);
+      Haptics.combo();
+    }
+
+    // Flying cut trunk chunk
+    const { TX, SH, GY } = CONFIG.CANVAS;
+    this.chunks.push({
+      x: TX,
+      y: GY - SH,
+      vx: -s * (250 + Math.random() * 140),
+      vy: -390,
+      r: 0,
+      vr: -s * (6 + Math.random() * 5),
+      s: s0
+    });
+
+    // Wood chips splash
+    for (let i = 0; i < 7; i++) {
+      this.chips.push({
+        x: TX,
+        y: GY - SH / 2,
+        vx: -s * Math.random() * 280 + (Math.random() - 0.5) * 90,
+        vy: -Math.random() * 320,
+        t: 0.65
+      });
+    }
+
+    // Score Popup
+    this.texts.push({
+      x: TX + s * 70,
+      y: GY - 90,
+      t: 0.7,
+      txt: '+' + earnedPoints,
+      col: this.mult > 1 || comboMult > 1 ? '#ffd23f' : '#ffffff'
+    });
+
+    // Coin collected?
+    if (s0.coin) {
+      this.mult = 2;
+      this.multT = 8;
+      this.coinsThisRun += 3; // +3 gold coins!
+      storage.addCoins(3);
+      audio.playCoin();
+      Haptics.coin();
+      this.texts.push({
+        x: TX,
+        y: GY - 150,
+        t: 1.1,
+        txt: '+3 🪙 2X SPEED!',
+        col: '#ffd23f'
+      });
+    }
+
+    // Add new segment
+    this.segs.push(this.gen(this.segs[this.segs.length - 1].b));
+    this.drop = SH;
+
+    // Regain Energy
+    this.energy = Math.min(1, this.energy + 0.04);
+
+    // Instant collision check with newly dropped segment
+    if (this.segs[0].b === s) {
+      this.die();
+    }
+  }
+
+  tap(x, y) {
+    audio.init();
+    if (this.state === 'menu') {
+      this.reset();
+      this.act(x < CONFIG.CANVAS.W / 2 ? -1 : 1);
+      return;
+    }
+    if (this.state === 'over') {
+      if (this.overT > 0.5) {
+        this.reset();
+      }
+      return;
+    }
+    this.act(x < CONFIG.CANVAS.W / 2 ? -1 : 1);
+  }
+
+  bindInputs() {
+    const cv = this.renderer.cv;
+    cv.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const r = cv.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * CONFIG.CANVAS.W;
+      const y = ((e.clientY - r.top) / r.height) * CONFIG.CANVAS.H;
+      this.tap(x, y);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') this.tap(0, 100);
+      else if (k === 'arrowright' || k === 'd') this.tap(CONFIG.CANVAS.W, 100);
+      else if (k === ' ') this.tap(CONFIG.CANVAS.W / 2, 100);
+    });
+  }
+
+  update(now) {
+    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+    this.clock += dt;
+
+    if (this.state === 'play') {
+      // Energy depletion increases with chops
+      const drainRate = 0.12 + Math.min(this.chops, 220) * 0.0013;
+      this.energy -= drainRate * dt;
+      if (this.energy <= 0) {
+        this.energy = 0;
+        this.die();
+      }
+
+      // Combo timer countdown
+      if (this.comboTimer > 0) {
+        this.comboTimer -= dt;
+        if (this.comboTimer <= 0) {
+          this.combo = 0;
+        }
+      }
+
+      // 2X multiplier timer
+      if (this.mult > 1) {
+        this.multT -= dt;
+        if (this.multT <= 0) this.mult = 1;
+      }
+    }
+
+    if (this.state === 'over') {
+      this.overT += dt;
+    }
+
+    // Animation dampening
+    this.dispC += (this.chops - this.dispC) * Math.min(1, dt * 3.2);
+    this.drop = Math.max(0, this.drop - dt * 540);
+    this.punch = Math.max(0, this.punch - dt);
+    this.shake = Math.max(0, this.shake - dt * 32);
+
+    // Physical flying chunks
+    const H = CONFIG.CANVAS.H;
+    this.chunks.forEach(c => {
+      c.vy += 1450 * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.r += c.vr * dt;
+    });
+    this.chunks = this.chunks.filter(c => c.y < H + 120);
+
+    // Wood chips
+    this.chips.forEach(p => {
+      p.vy += 1250 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.t -= dt;
+    });
+    this.chips = this.chips.filter(p => p.t > 0);
+
+    // Text popups
+    this.texts.forEach(t => {
+      t.y -= 42 * dt;
+      t.t -= dt;
+    });
+    this.texts = this.texts.filter(t => t.t > 0);
+
+    // Weather Particles
+    const W = CONFIG.CANVAS.W;
+    this.renderer.particles.forEach(l => {
+      l.y += l.vy * dt;
+      l.x += Math.sin(this.clock * 1.5 + l.ph) * 25 * dt + 8 * dt;
+      if (l.y > H + 10) {
+        l.y = -10;
+        l.x = Math.random() * W;
+      }
+    });
+
+    // Render Canvas
+    this.renderer.render(this);
+
+    requestAnimationFrame((t) => this.update(t));
+  }
+
+  start() {
+    this.lastTime = performance.now();
+    requestAnimationFrame((t) => this.update(t));
+  }
+}

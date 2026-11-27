@@ -1,0 +1,25 @@
+{
+  "name": "dojo-chop",
+  "version": "1.0.0",
+  "description": "Dojo Chop - Martial Arcade with Skins, Economy, Leaderboards & Badges (Web + Android)",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve . -l 3000",
+    "icons": "node generate-icons.js",
+    "android:setup": "npm install @capacitor/core @capacitor/cli @capacitor/android && npx cap add android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "keywords": [
+    "game",
+    "arcade",
+    "html5-canvas",
+    "android",
+    "pwa",
+    "capacitor",
+    "leaderboard",
+    "in-game-shop"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}

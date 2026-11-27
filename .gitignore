@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+.npm/
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & temp
+*.log
+npm-debug.log*
+.system_generated/
+
+# Android build outputs if generated locally
+android/.gradle/
+android/app/build/
+android/build/
