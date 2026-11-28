@@ -46,5 +46,13 @@ export const Haptics = {
 
   levelUp() {
     this.vibrate([50, 30, 50, 30, 100]); // Grand fanfare vibration
+  },
+
+  kick() {
+    this.vibrate([25, 20, 35]); // Sharp kick strike pulse
+  },
+
+  dodge() {
+    this.vibrate([15, 15, 20]); // Swift evasive dash
   }
 };

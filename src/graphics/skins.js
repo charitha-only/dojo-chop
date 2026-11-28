@@ -29,7 +29,7 @@ export class SkinRenderer {
     this.moves.readyRight.onload = onLoad;
   }
 
-  drawPlayer(ctx, state, side, punch, overT, clock, punchHand = 0, punchTotal = 0.18, combo = 0) {
+  drawPlayer(ctx, state, side, punch, overT, clock, punchHand = 0, punchTotal = 0.18, combo = 0, attackType = 'punch', duckTimer = 0) {
     const { TX, TW, GY } = CONFIG.CANVAS;
     // Position adjacent to tree trunk
     const px = TX + side * (TW / 2 + 20);
@@ -61,7 +61,7 @@ export class SkinRenderer {
     ctx.translate(0, idleY);
 
     if (isShinobi) {
-      this.drawAlternatingPunches(ctx, isAttacking, progress, punchHand, flash, clock, isDead);
+      this.drawShinobiActions(ctx, isAttacking, progress, punchHand, flash, clock, isDead, attackType, duckTimer);
     } else {
       this.drawProceduralFallback(ctx, punch, flash, clock);
     }
@@ -88,25 +88,21 @@ export class SkinRenderer {
   }
 
   /**
-   * Strict 1-by-1 alternating punches:
-   * Tap 1: LEFT PUNCH (Wam athin gahnawa)
-   * Tap 2: RIGHT PUNCH (Dakunu athin gahnawa)
-   * Tap 3: LEFT PUNCH
-   * Tap 4: RIGHT PUNCH
-   * Idle: Authentic ready stance facing the tree
+   * 4 Authentic Action Moves from User Design Sheet:
+   * 1. LEFT PUNCH (Wam athin gahnawa): shinobi_punch_left.png (Odd normal taps)
+   * 2. RIGHT PUNCH (Dakunu athin gahnawa): shinobi_punch_right.png (Even normal taps)
+   * 3. DUCK / EVADE (Nawenawa): shinobi_duck.png (Down key, swipe down, or dodge button)
+   * 4. KICK (Kik eka gahnawa): shinobi_kick.png (TNT Bomb chop or 10x Combo Finisher)
+   * Idle: Neutral ready guard stance
    */
-  drawAlternatingPunches(ctx, isAttacking, progress, punchHand, flash, clock, isDead) {
+  drawShinobiActions(ctx, isAttacking, progress, punchHand, flash, clock, isDead, attackType = 'punch', duckTimer = 0) {
     ctx.save();
 
     if (flash) {
       ctx.filter = 'brightness(200%) drop-shadow(0 0 10px #ff4d6d)';
     }
 
-    // Strict 1-by-1 alternation between Left Hand and Right Hand on every tap!
-    const isLeftPunch = isAttacking && (punchHand % 2 === 1);
-    const isRightPunch = isAttacking && (punchHand % 2 === 0);
-
-    // Punch kinematic extension curve (0 -> 1 snappy thrust, hold, recoil)
+    // Kinematic extension curve (0 -> 1 snappy thrust, hold, recoil)
     let ext = 0;
     if (isAttacking) {
       if (progress < 0.32) {
@@ -119,8 +115,8 @@ export class SkinRenderer {
       }
     }
 
-    // Dynamic lunge forward towards the tree trunk
-    const lungeX = ext * 10;
+    // Dynamic forward thrust towards tree
+    const lungeX = ext * (attackType === 'kick' ? 16 : 10);
     ctx.translate(lungeX, 0);
 
     // Sunset Rim Lighting Glow
@@ -129,41 +125,84 @@ export class SkinRenderer {
     ctx.shadowBlur = 8;
 
     if (isDead) {
-      // Defeat / Duck posture
+      // Defeat / Fall posture (Duck Evade)
       if (this.moves.duck.complete) {
         const h = 65;
         const w = 65 * (201 / 245); // ~53px
         ctx.drawImage(this.moves.duck, -w * 0.7, -h, w, h);
       }
-    } else if (isLeftPunch && this.moves.punchLeft.complete) {
+    } else if (duckTimer > 0) {
       // =========================================================
-      // TAP 1, 3, 5... : LEFT PUNCH (Wam athin gahnawa)
+      // MOVE 3: DUCK / EVADE (Nawenawa)
+      // =========================================================
+      if (this.moves.duck.complete) {
+        const h = 68;
+        const w = 68 * (201 / 245); // ~56px
+        ctx.drawImage(this.moves.duck, -w * 0.65, -h, w, h);
+
+        // Ninja Speed Lines / Shadow Dash Trails
+        ctx.strokeStyle = 'rgba(0, 245, 212, 0.6)';
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 3; i++) {
+          const trailY = -h * 0.3 - i * 15;
+          ctx.beginPath();
+          ctx.moveTo(-w - 15 - i * 8, trailY);
+          ctx.lineTo(-w + 5, trailY);
+          ctx.stroke();
+        }
+      }
+    } else if (isAttacking && attackType === 'kick' && this.moves.kick.complete) {
+      // =========================================================
+      // MOVE 4: FLYING KICK (Kik eka gahnawa)
+      // =========================================================
+      const h = 88;
+      const w = 88 * (243 / 263); // ~81px
+      const kickY = -ext * 12; // Airborne kick elevation
+      ctx.drawImage(this.moves.kick, -w * 0.52, -h + kickY, w, h);
+
+      // Dynamic Wind Swoosh Arc
+      if (ext > 0.4) {
+        ctx.save();
+        ctx.strokeStyle = '#ffd23f';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(-w * 0.1, -h * 0.65 + kickY, 32, -0.6, 0.6);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-w * 0.1, -h * 0.65 + kickY, 36, -0.4, 0.5);
+        ctx.stroke();
+        ctx.restore();
+
+        this.drawPunchImpact(ctx, w * 0.48, -h * 0.65 + kickY, ext * 1.3, '#ff3366');
+      }
+    } else if (isAttacking && (punchHand % 2 === 1) && this.moves.punchLeft.complete) {
+      // =========================================================
+      // MOVE 1: LEFT PUNCH (Wam athin gahnawa - Strict 1-by-1)
       // =========================================================
       const h = 84;
       const w = 84 * (231 / 310); // ~62px
       ctx.drawImage(this.moves.punchLeft, -w * 0.58, -h, w, h);
 
-      // Explosive Impact blast at left fist contact on tree
       if (ext > 0.6) {
         this.drawPunchImpact(ctx, w * 0.4, -h * 0.68, ext, '#ff4d6d');
       }
-
-    } else if (isRightPunch && this.moves.punchRight.complete) {
+    } else if (isAttacking && (punchHand % 2 === 0) && this.moves.punchRight.complete) {
       // =========================================================
-      // TAP 2, 4, 6... : RIGHT PUNCH (Dakunu athin gahnawa)
+      // MOVE 2: RIGHT PUNCH (Dakunu athin gahnawa - Strict 1-by-1)
       // =========================================================
       const h = 84;
       const w = 84 * (231 / 312); // ~62px
       ctx.drawImage(this.moves.punchRight, -w * 0.58, -h, w, h);
 
-      // Explosive Impact blast at right fist contact on tree
       if (ext > 0.6) {
         this.drawPunchImpact(ctx, w * 0.4, -h * 0.68, ext, '#ffd23f');
       }
-
     } else {
       // =========================================================
-      // IDLE STANCE: NEUTRAL READY GUARD FACING THE TREE
+      // IDLE STANCE: NEUTRAL READY GUARD FACING TREE
       // =========================================================
       if (this.moves.readyRight.complete) {
         const h = 86;
@@ -173,7 +212,7 @@ export class SkinRenderer {
         ctx.scale(breathX, breathY);
         ctx.drawImage(this.moves.readyRight, -w / 2, -h, w, h);
 
-        // Subtle wind flutter on scarf
+        // Wind flutter on headband scarf
         const wind = Math.sin(clock * 8);
         ctx.fillStyle = '#b52424';
         ctx.beginPath();

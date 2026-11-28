@@ -97,6 +97,9 @@ export class GameEngine {
     this.punch = 0;
     this.punchTotal = 0.18;
     this.punchHand = 0;
+    this.attackType = 'punch';
+    this.duckTimer = 0;
+    this.dodgeCooldown = 0;
     this.level = 1;
     this.levelBanner = null;
     this.magnetTimer = 0;
@@ -131,9 +134,6 @@ export class GameEngine {
     if (this.state !== 'play') return;
 
     this.side = s;
-    this.punch = 0.18;
-    this.punchTotal = 0.18;
-    this.punchHand = (this.punchHand || 0) + 1;
 
     // Check collision before chop
     if (this.segs[0].b === s) {
@@ -147,14 +147,30 @@ export class GameEngine {
     this.comboTimer = 1.1; // 1.1 seconds to keep combo alive
     if (this.combo > this.maxCombo) this.maxCombo = this.combo;
 
+    // 4 Action Moves Handling:
+    // When chopping a TNT Bomb or on every 10x Combo Finisher -> FLYING KICK!
+    // Otherwise -> STRICT 1-BY-1 ALTERNATING PUNCHES (Left -> Right -> Left -> Right)
+    const isSpecialKick = s0.bomb || (this.combo % 10 === 0 && this.combo > 0);
+    if (isSpecialKick) {
+      this.attackType = 'kick';
+      this.punch = 0.22;
+      this.punchTotal = 0.22;
+      audio.playKick();
+      Haptics.kick();
+    } else {
+      this.attackType = 'punch';
+      this.punch = 0.18;
+      this.punchTotal = 0.18;
+      this.punchHand = (this.punchHand || 0) + 1;
+      audio.playChop(this.combo);
+      Haptics.chop();
+    }
+
     // Multiplier calculation with combo bonus
     const comboMult = this.combo >= 30 ? 3 : (this.combo >= 15 ? 2 : 1);
-    const earnedPoints = 10 * this.mult * comboMult;
+    const earnedPoints = (isSpecialKick && !s0.bomb ? 50 : 10) * this.mult * comboMult;
     this.score += earnedPoints;
     this.chops++;
-
-    audio.playChop(this.combo);
-    Haptics.chop();
 
     if (this.combo % 10 === 0 && this.combo > 0) {
       audio.playComboChime(this.combo);
@@ -310,20 +326,69 @@ export class GameEngine {
     this.act(x < CONFIG.CANVAS.W / 2 ? -1 : 1);
   }
 
+  dodge() {
+    if (this.state !== 'play') return;
+    if (this.dodgeCooldown > 0) return;
+
+    this.duckTimer = 0.45;
+    this.dodgeCooldown = 3.5;
+    audio.playEvade();
+    Haptics.dodge();
+
+    const { TX, GY } = CONFIG.CANVAS;
+
+    // Tactical ninja evade: if a branch on player's side is at the bottom, slice it away!
+    if (this.segs[0].b === this.side) {
+      const s0 = this.segs.shift();
+      this.score += 100;
+      this.chops++;
+      this.combo++;
+      this.shake = 10;
+      audio.playReward();
+      this.texts.push({
+        x: TX + this.side * 60,
+        y: GY - 140,
+        t: 1.2,
+        txt: '🥋 PERFECT EVADE! +100',
+        col: '#00f5d4'
+      });
+      this.segs.push(this.gen(this.segs[this.segs.length - 1].b));
+    } else {
+      this.texts.push({
+        x: TX + this.side * 60,
+        y: GY - 120,
+        t: 0.8,
+        txt: '💨 EVADE!',
+        col: '#a2d2ff'
+      });
+    }
+  }
+
   bindInputs() {
     const cv = this.renderer.cv;
+    let startY = 0;
+
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      startY = e.clientY;
       const r = cv.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * CONFIG.CANVAS.W;
       const y = ((e.clientY - r.top) / r.height) * CONFIG.CANVAS.H;
       this.tap(x, y);
     });
 
+    cv.addEventListener('pointerup', (e) => {
+      const diffY = e.clientY - startY;
+      if (diffY > 45 && this.state === 'play') {
+        this.dodge();
+      }
+    });
+
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if (k === 'arrowleft' || k === 'a') this.tap(0, 100);
       else if (k === 'arrowright' || k === 'd') this.tap(CONFIG.CANVAS.W, 100);
+      else if (k === 'arrowdown' || k === 's') this.dodge();
       else if (k === ' ') this.tap(CONFIG.CANVAS.W / 2, 100);
     });
   }
@@ -362,11 +427,32 @@ export class GameEngine {
         if (this.magnetTimer <= 0) this.magnetTimer = 0;
       }
 
+      // Duck timer countdown
+      if (this.duckTimer > 0) {
+        this.duckTimer -= dt;
+        if (this.duckTimer <= 0) this.duckTimer = 0;
+      }
+
+      // Dodge cooldown countdown
+      if (this.dodgeCooldown > 0) {
+        this.dodgeCooldown -= dt;
+        if (this.dodgeCooldown <= 0) this.dodgeCooldown = 0;
+      }
+
       // Level 2 Progression (3000+ score triggers Stage 2: Blood Moon Dojo!)
       if (this.score >= 3000 && this.level === 1) {
         this.level = 2;
         this.levelBanner = { text: '🔥 STAGE 2: BLOOD MOON DOJO! 🔥', sub: 'SCORE 3000+ REACHED!', timer: 4.0 };
         this.shake = 26;
+        audio.playLevelUp();
+        Haptics.levelUp();
+      }
+
+      // Level 3 Progression (6000+ score triggers Stage 3: Thunderstorm Dojo!)
+      if (this.score >= 6000 && this.level === 2) {
+        this.level = 3;
+        this.levelBanner = { text: '⚡ STAGE 3: THUNDERSTORM DOJO! ⚡', sub: 'SCORE 6000+ GOD SHINOBI!', timer: 4.0 };
+        this.shake = 32;
         audio.playLevelUp();
         Haptics.levelUp();
       }

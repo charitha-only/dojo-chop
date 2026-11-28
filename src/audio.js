@@ -207,6 +207,25 @@ export class AudioManager {
     this.tone('triangle', 660, 1320, 0.35, 0.25, t + 0.12);
   }
 
+  playKick() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    // Swift ninja roundhouse kick: air whoosh + heavy low-end impact
+    this.noise(0.12, 1450, 0.95, t);
+    this.tone('sine', 340, 65, 0.22, 0.9, t);
+    this.tone('triangle', 180, 42, 0.2, 0.85, t + 0.02);
+  }
+
+  playEvade() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    // Shadow ninja dash / evade swoosh
+    this.noise(0.18, 2200, 0.8, t);
+    this.tone('sine', 600, 200, 0.15, 0.35, t);
+  }
+
   playLevelUp() {
     this.init();
     if (!this.AC) return;

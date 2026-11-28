@@ -267,6 +267,7 @@ export class GameRenderer {
     }
 
     const isStage2 = game.level === 2;
+    const isStage3 = game.level === 3;
 
     // --- 1. RENDER CLEAN SUNSET TEMPLE BACKGROUND (No Tree Behind!) ---
     if (this.sunsetLoaded || (this.sunsetBg.complete && this.sunsetBg.naturalWidth > 0)) {
@@ -279,7 +280,29 @@ export class GameRenderer {
 
       ctx.drawImage(this.sunsetBg, renderX, 0, renderW, H);
 
-      if (isStage2) {
+      if (isStage3) {
+        // ==============================================================
+        // STAGE 3 (6000+ SCORE): MIDNIGHT THUNDERSTORM DOJO!
+        // ==============================================================
+        ctx.fillStyle = 'rgba(6, 10, 28, 0.72)';
+        ctx.fillRect(0, 0, W, H);
+
+        // Electric Thunder Aura
+        const thunderPulse = 0.3 + Math.sin(game.clock * 4) * 0.15;
+        const stormGrad = ctx.createRadialGradient(W / 2 + parallax * 0.4, GY - 70, 20, W / 2, GY - 70, 290);
+        stormGrad.addColorStop(0, `rgba(0, 245, 212, ${thunderPulse + 0.25})`);
+        stormGrad.addColorStop(0.5, `rgba(0, 119, 182, ${thunderPulse * 0.7})`);
+        stormGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = stormGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Dynamic Lightning Strike Flash
+        if (Math.sin(game.clock * 11) > 0.94) {
+          ctx.fillStyle = 'rgba(220, 250, 255, 0.35)';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+      } else if (isStage2) {
         // ==============================================================
         // STAGE 2 (3000+ SCORE): BLOOD MOON VOLCANIC DOJO!
         // ==============================================================
@@ -327,8 +350,8 @@ export class GameRenderer {
 
     } else {
       const sky = ctx.createLinearGradient(0, 0, 0, GY);
-      sky.addColorStop(0, isStage2 ? '#9d0208' : '#f08a4b');
-      sky.addColorStop(1, isStage2 ? '#370617' : '#ffd23f');
+      sky.addColorStop(0, isStage3 ? '#03045e' : (isStage2 ? '#9d0208' : '#f08a4b'));
+      sky.addColorStop(1, isStage3 ? '#0077b6' : (isStage2 ? '#370617' : '#ffd23f'));
       ctx.fillStyle = sky;
       ctx.fillRect(-20, -20, W + 40, H + 40);
     }
@@ -351,7 +374,19 @@ export class GameRenderer {
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot + game.clock * 2);
 
-      if (isStage2) {
+      if (isStage3) {
+        // Stage 3: Angled torrential rain streaks
+        p.y += 260 * 0.016;
+        p.x -= 80 * 0.016;
+        if (p.y > H + 10) p.y = -10;
+        if (p.x < -10) p.x = W + 10;
+        ctx.strokeStyle = 'rgba(162, 210, 255, 0.65)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-5, 14);
+        ctx.stroke();
+      } else if (isStage2) {
         // Stage 2: Fiery Volcanic Embers drifting upward!
         p.y -= 25 * 0.016; // Drift up
         if (p.y < -10) p.y = H + 10;
@@ -400,8 +435,20 @@ export class GameRenderer {
     ctx.fillStyle = isStage2 ? '#ffb703' : '#ad602c';
     game.chips.forEach(p => ctx.fillRect(p.x, p.y, 5, 5));
 
-    // --- 5. 3D Character Facing the Tree & Punching With Hands ---
-    skinRenderer.drawPlayer(ctx, game.state, game.side, game.punch, game.overT, game.clock, game.punchHand, game.punchTotal, game.combo);
+    // --- 5. 3D Character Facing the Tree & Performing 4 Authentic Moves ---
+    skinRenderer.drawPlayer(
+      ctx,
+      game.state,
+      game.side,
+      game.punch,
+      game.overT,
+      game.clock,
+      game.punchHand,
+      game.punchTotal,
+      game.combo,
+      game.attackType,
+      game.duckTimer
+    );
 
     // Floating Points & Combo Texts
     game.texts.forEach(t => {
@@ -410,7 +457,7 @@ export class GameRenderer {
       ctx.globalAlpha = 1;
     });
 
-    // --- 6. LEVEL UP BANNER ANIMATION (STAGE 2: 3000+ SCORE) ---
+    // --- 6. LEVEL UP BANNER ANIMATION (STAGE 2 / STAGE 3) ---
     if (game.levelBanner) {
       ctx.save();
       const bannerPulse = 0.8 + Math.sin(game.clock * 10) * 0.2;
@@ -460,9 +507,22 @@ export class GameRenderer {
       this.drawText('🧲 ' + Math.ceil(game.magnetTimer) + 's', bannerOffset, 23, 15, '#00bbf9');
     }
 
-    // Stage Badge (STAGE 1 vs STAGE 2)
-    const stageText = game.level === 2 ? '🔥 STAGE 2: BLOOD MOON' : 'STAGE 1: SUNSET DOJO';
-    const stageColor = game.level === 2 ? '#ff4d6d' : '#ff9a8a';
+    // Dodge Ready Status Indicator in HUD
+    const dodgeReady = (game.dodgeCooldown || 0) <= 0;
+    const dodgeText = dodgeReady ? '🥋 DODGE [↓] READY' : `🥋 [↓] ${game.dodgeCooldown.toFixed(1)}s`;
+    const dodgeColor = dodgeReady ? '#00f5d4' : 'rgba(255, 255, 255, 0.4)';
+    this.drawText(dodgeText, W - 60, 23, 11, dodgeColor, 'right');
+
+    // Stage Badge (STAGE 1 vs STAGE 2 vs STAGE 3)
+    let stageText = 'STAGE 1: SUNSET DOJO';
+    let stageColor = '#ff9a8a';
+    if (game.level === 3) {
+      stageText = '⚡ STAGE 3: THUNDERSTORM DOJO';
+      stageColor = '#00f5d4';
+    } else if (game.level === 2) {
+      stageText = '🔥 STAGE 2: BLOOD MOON';
+      stageColor = '#ff4d6d';
+    }
     this.drawText(stageText, W / 2, 50, 12, stageColor);
 
     // Score & Chops Counter
