@@ -16,6 +16,8 @@ const ASSETS = [
   './assets/shinobi_ready_right.png',
   './assets/shinobi_sheet.jpg',
   './assets/shinobi_side.png',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
   './src/main.js',
   './src/config.js',
   './src/storage.js',
@@ -57,6 +59,8 @@ self.addEventListener('fetch', (e) => {
         }
         return networkRes;
       })
-      .catch(() => caches.match(e.request).then((cached) => cached || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(e.request, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html'))
+      )
   );
 });
