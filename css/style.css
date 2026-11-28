@@ -589,3 +589,79 @@ canvas#c {
   opacity: 1;
   transform: translateY(0);
 }
+
+/* Mobile Touch Controls Bar */
+.touch-controls-bar {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom, 14px));
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  z-index: 15;
+  pointer-events: auto;
+  opacity: 0.9;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.touch-controls-bar.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18px);
+}
+
+.touch-btn {
+  flex: 1;
+  height: 60px;
+  background: rgba(22, 18, 36, 0.72);
+  border: 1.5px solid rgba(255, 210, 63, 0.4);
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.08s ease;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.touch-btn:active {
+  transform: scale(0.92);
+  background: rgba(255, 210, 63, 0.25);
+  border-color: #ffd23f;
+  box-shadow: 0 0 20px rgba(255, 210, 63, 0.5);
+}
+
+.touch-btn-dodge {
+  flex: 0.85;
+  border-color: rgba(0, 245, 212, 0.45);
+  background: rgba(10, 25, 30, 0.75);
+}
+
+.touch-btn-dodge:active {
+  background: rgba(0, 245, 212, 0.3);
+  border-color: #00f5d4;
+  box-shadow: 0 0 20px rgba(0, 245, 212, 0.6);
+}
+
+.touch-btn-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.touch-btn-label {
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-top: 3px;
+  color: var(--text-muted);
+}

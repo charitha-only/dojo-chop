@@ -103,6 +103,7 @@ export class GameEngine {
     this.level = 1;
     this.levelBanner = null;
     this.magnetTimer = 0;
+    this.updateTouchBar();
     if (this.onStateChange) this.onStateChange(this.state);
   }
 
@@ -111,6 +112,7 @@ export class GameEngine {
     window.__GAME_STATE__ = 'over';
     this.shake = 16;
     this.overT = 0;
+    this.updateTouchBar();
 
     audio.playGameOver();
     Haptics.defeat();
@@ -391,6 +393,45 @@ export class GameEngine {
       else if (k === 'arrowdown' || k === 's') this.dodge();
       else if (k === ' ') this.tap(CONFIG.CANVAS.W / 2, 100);
     });
+
+    // Dedicated Touch Action Buttons for Mobile
+    const btnL = document.getElementById('touch-btn-left');
+    const btnR = document.getElementById('touch-btn-right');
+    const btnD = document.getElementById('touch-btn-dodge');
+
+    if (btnL) {
+      btnL.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.tap(0, 100);
+      });
+    }
+    if (btnR) {
+      btnR.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.tap(CONFIG.CANVAS.W, 100);
+      });
+    }
+    if (btnD) {
+      btnD.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.dodge();
+      });
+    }
+
+    this.updateTouchBar();
+  }
+
+  updateTouchBar() {
+    const bar = document.getElementById('touch-controls');
+    if (!bar) return;
+    if (this.state === 'play') {
+      bar.classList.remove('hidden');
+    } else {
+      bar.classList.add('hidden');
+    }
   }
 
   update(now) {
