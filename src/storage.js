@@ -31,6 +31,12 @@ const DEFAULT_PROFILE = {
     sfxVolume: 0.8,
     vibration: true
   },
+  cloud: {
+    enabled: true,
+    provider: 'firebase', // 'firebase' | 'supabase'
+    url: '',
+    apiKey: ''
+  },
   lastSaved: Date.now()
 };
 
@@ -204,6 +210,16 @@ export class StorageService {
   updateSettings(partial) {
     this.profile.settings = { ...this.profile.settings, ...partial };
     this.save();
+  }
+
+  getCloudConfig() {
+    return this.profile.cloud || { enabled: true, provider: 'firebase', url: '', apiKey: '' };
+  }
+
+  saveCloudConfig(cfg) {
+    this.profile.cloud = { ...this.getCloudConfig(), ...cfg };
+    this.save();
+    window.dispatchEvent(new CustomEvent('dojo_cloud_updated', { detail: this.profile.cloud }));
   }
 
   /**

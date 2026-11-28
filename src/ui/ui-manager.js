@@ -254,8 +254,34 @@ export class UIManager {
 
     container.innerHTML = '<div class="loading-spinner">Loading Rankings...</div>';
     const ranks = await leaderboard.getRanks(category);
+    const cloudCfg = leaderboard.getCloudConfig();
+
+    let cloudStatusHtml = '';
+    if (leaderboard.isOnline) {
+      cloudStatusHtml = `
+        <div class="cloud-status-banner online">
+          <span>🟢 LIVE CLOUD RANKINGS</span>
+          <small>${cloudCfg.provider === 'firebase' ? 'Firebase RTDB' : 'Supabase'}</small>
+        </div>
+      `;
+    } else if (cloudCfg.url) {
+      cloudStatusHtml = `
+        <div class="cloud-status-banner connecting">
+          <span>🟡 OFFLINE / LOCAL BENCHMARK</span>
+          <button class="btn-tiny" id="btn-recheck-cloud">Retry Sync</button>
+        </div>
+      `;
+    } else {
+      cloudStatusHtml = `
+        <div class="cloud-status-banner local">
+          <span>🏯 LOCAL DOJO SIMULATION</span>
+          <button class="btn-tiny" id="btn-open-cloud-setup">⚡ Connect Firebase</button>
+        </div>
+      `;
+    }
 
     let html = `
+      ${cloudStatusHtml}
       <div class="leaderboard-tabs">
         <button class="lead-tab-btn ${category === 'score' ? 'active' : ''}" data-cat="score">🏆 High Score</button>
         <button class="lead-tab-btn ${category === 'coins' ? 'active' : ''}" data-cat="coins">🪙 Top Collectors</button>
@@ -265,9 +291,9 @@ export class UIManager {
     `;
 
     ranks.forEach(entry => {
-      let metric = entry.score.toLocaleString();
-      if (category === 'coins') metric = `${entry.coins.toLocaleString()} 🪙`;
-      if (category === 'combo') metric = `${entry.combo}x`;
+      let metric = (entry.score || 0).toLocaleString();
+      if (category === 'coins') metric = `${(entry.coins || 0).toLocaleString()} 🪙`;
+      if (category === 'combo') metric = `${entry.combo || 0}x`;
 
       const rankBadge = entry.rank === 1 ? '🥇' : (entry.rank === 2 ? '🥈' : (entry.rank === 3 ? '🥉' : `#${entry.rank}`));
 
@@ -275,9 +301,9 @@ export class UIManager {
         <div class="lead-row ${entry.isCurrentPlayer ? 'is-player' : ''}">
           <div class="lead-rank">${rankBadge}</div>
           <div class="lead-user">
-            <span class="lead-country">${entry.country || '🥋'}</span>
-            <span class="lead-name">${entry.username}</span>
-            <span class="lead-badge">${entry.badge}</span>
+            <span class="lead-country">${entry.country || '🥷'}</span>
+            <span class="lead-name">${entry.username || 'Shinobi'}</span>
+            <span class="lead-badge">${entry.badge || 'Novice'}</span>
           </div>
           <div class="lead-score">${metric}</div>
         </div>
@@ -289,6 +315,15 @@ export class UIManager {
 
     container.querySelectorAll('.lead-tab-btn').forEach(btn => {
       btn.addEventListener('click', (e) => this.renderLeaderboardContent(e.target.dataset.cat));
+    });
+
+    document.getElementById('btn-recheck-cloud')?.addEventListener('click', () => {
+      this.renderLeaderboardContent(category);
+    });
+
+    document.getElementById('btn-open-cloud-setup')?.addEventListener('click', () => {
+      this.openModal(this.dom.settingsModal);
+      this.renderSettingsContent();
     });
   }
 
@@ -341,6 +376,7 @@ export class UIManager {
     if (!container) return;
 
     const { sound, vibration } = storage.profile.settings;
+    const cloudCfg = leaderboard.getCloudConfig();
 
     container.innerHTML = `
       <div class="settings-form">
@@ -351,20 +387,105 @@ export class UIManager {
             <button class="btn-action" id="btn-save-name">SAVE</button>
           </div>
         </div>
+
         <div class="setting-toggle-row">
           <span>Game Audio & BGM</span>
           <input type="checkbox" id="setting-sound" ${sound ? 'checked' : ''}>
         </div>
+
         <div class="setting-toggle-row">
           <span>Haptic Vibration (Mobile)</span>
           <input type="checkbox" id="setting-vibration" ${vibration ? 'checked' : ''}>
         </div>
+
+        <!-- Cloud Database Setup Section -->
+        <div class="cloud-settings-card">
+          <div class="cloud-card-header">
+            <h4>🌐 ONLINE CLOUD LEADERBOARD</h4>
+            <span class="cloud-chip ${leaderboard.isOnline ? 'online' : (cloudCfg.url ? 'pending' : 'offline')}">
+              ${leaderboard.isOnline ? '🟢 Connected' : (cloudCfg.url ? '🟡 Configured' : '⚪ Offline')}
+            </span>
+          </div>
+          <p class="cloud-card-desc">Sync high scores and rankings worldwide in real-time with Firebase Realtime Database or Supabase.</p>
+          
+          <div class="form-group" style="margin-top: 10px;">
+            <label>Provider</label>
+            <select id="setting-cloud-provider" class="cloud-input-select">
+              <option value="firebase" ${cloudCfg.provider === 'firebase' ? 'selected' : ''}>Firebase Realtime Database (Recommended)</option>
+              <option value="supabase" ${cloudCfg.provider === 'supabase' ? 'selected' : ''}>Supabase REST API</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Database URL</label>
+            <input type="text" id="setting-cloud-url" placeholder="https://your-project-default-rtdb.firebaseio.com" value="${cloudCfg.url || ''}">
+          </div>
+
+          <div class="form-group" id="group-supabase-key" style="display: ${cloudCfg.provider === 'supabase' ? 'block' : 'none'};">
+            <label>Supabase Anon Key</label>
+            <input type="password" id="setting-cloud-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." value="${cloudCfg.apiKey || ''}">
+          </div>
+
+          <div class="cloud-actions-row">
+            <button class="btn-action" id="btn-save-cloud">💾 SAVE & TEST</button>
+            <button class="btn-action btn-clear-cloud" id="btn-clear-cloud">RESET</button>
+          </div>
+          <div id="cloud-test-status" class="cloud-test-status"></div>
+        </div>
+
         <div class="settings-footer">
           <p>Player ID: <small>${storage.profile.playerId}</small></p>
           <p>Dojo Chop v1.0.0 (Web + Android)</p>
         </div>
       </div>
     `;
+
+    // Provider dropdown toggle for API key field
+    document.getElementById('setting-cloud-provider')?.addEventListener('change', (e) => {
+      const isSupabase = e.target.value === 'supabase';
+      const keyGroup = document.getElementById('group-supabase-key');
+      const urlInput = document.getElementById('setting-cloud-url');
+      if (keyGroup) keyGroup.style.display = isSupabase ? 'block' : 'none';
+      if (urlInput && !urlInput.value) {
+        urlInput.placeholder = isSupabase ? 'https://xxxx.supabase.co' : 'https://your-project-default-rtdb.firebaseio.com';
+      }
+    });
+
+    // Save and Test Cloud Connection
+    document.getElementById('btn-save-cloud')?.addEventListener('click', async () => {
+      const statusDiv = document.getElementById('cloud-test-status');
+      const provider = document.getElementById('setting-cloud-provider')?.value || 'firebase';
+      const url = document.getElementById('setting-cloud-url')?.value.trim() || '';
+      const apiKey = document.getElementById('setting-cloud-key')?.value.trim() || '';
+
+      if (statusDiv) {
+        statusDiv.className = 'cloud-test-status testing';
+        statusDiv.textContent = '⏳ Testing connection to cloud database...';
+      }
+
+      const cfg = { enabled: true, provider, url, apiKey };
+      const testResult = await leaderboard.testConnection(cfg);
+
+      storage.saveCloudConfig(cfg);
+
+      if (statusDiv) {
+        statusDiv.className = `cloud-test-status ${testResult.success ? 'success' : 'error'}`;
+        statusDiv.textContent = testResult.message;
+      }
+
+      if (testResult.success) {
+        this.showToast('Cloud database connected successfully!');
+        // Submit current high score immediately
+        await leaderboard.submitScore(storage.profile.highScore, storage.profile.totalChops, storage.profile.highestCombo);
+      }
+    });
+
+    // Reset cloud config
+    document.getElementById('btn-clear-cloud')?.addEventListener('click', () => {
+      storage.saveCloudConfig({ enabled: false, provider: 'firebase', url: '', apiKey: '' });
+      this.showToast('Reset to local offline mode.');
+      this.renderSettingsContent();
+    });
 
     document.getElementById('btn-save-name')?.addEventListener('click', () => {
       const input = document.getElementById('setting-username');
