@@ -155,6 +155,26 @@ export class AudioManager {
     this.noise(0.35, 1200, 0.6, t);
   }
 
+  playSwordUnsheath() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    // Metallic friction draw + high steel chime
+    this.noise(0.18, 3400, 0.5, t);
+    this.tone('sine', 880, 1760, 0.28, 0.55, t);
+    this.tone('triangle', 1320, 2640, 0.35, 0.45, t + 0.05);
+  }
+
+  playSwordSlash() {
+    this.init();
+    if (!this.AC) return;
+    const t = this.AC.currentTime;
+    // Razor sharp high velocity blade cut
+    this.noise(0.14, 2900, 0.95, t);
+    this.tone('sawtooth', 640, 80, 0.16, 0.7, t);
+    this.tone('sine', 420, 50, 0.2, 0.75, t + 0.02);
+  }
+
   playGameOver() {
     this.init();
     if (!this.AC) return;

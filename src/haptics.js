@@ -54,5 +54,9 @@ export const Haptics = {
 
   dodge() {
     this.vibrate([15, 15, 20]); // Swift evasive dash
+  },
+
+  katanaSlash() {
+    this.vibrate([30, 20, 40, 20, 50, 20, 80]); // Violent rapid multi-strike rumble
   }
 };

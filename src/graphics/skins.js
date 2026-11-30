@@ -124,7 +124,31 @@ export class SkinRenderer {
         ctx.translate(-w * 0.4, 0);
         ctx.rotate(0.35);
         ctx.drawImage(sprite, -w / 2, -h * 0.75, w, h * 0.75);
-      } else if (duckTimer > 0) {
+      } else if (attackType === 'katana') {
+      // Katana Omni-Slash Jutsu Stance
+      const h = 88;
+      const w = 88 * (243 / 263);
+      ctx.drawImage(this.moves.kick, -w * 0.5, -h - 6, w, h);
+
+      // Blazing Sword Slash Crescent Arc
+      ctx.save();
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(w * 0.25, -h * 0.62, 44, -1.2, 1.2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(w * 0.25, -h * 0.62, 40, -1.0, 1.0);
+      ctx.stroke();
+      ctx.restore();
+
+      this.drawPunchImpact(ctx, w * 0.52, -h * 0.62, 1.4, '#ffd23f');
+    } else if (duckTimer > 0) {
         // Duck / Evade crouch
         ctx.scale(1.05, 0.75);
         ctx.drawImage(sprite, -w * 0.55, -h, w, h);
@@ -139,6 +163,25 @@ export class SkinRenderer {
           ctx.lineTo(-w + 4, trailY);
           ctx.stroke();
         }
+      } else if (attackType === 'katana') {
+        // Legendary Katana Jutsu Stance & Blade Arc
+        const h = 86;
+        const w = 86 * (sprite.naturalWidth / sprite.naturalHeight);
+        ctx.translate(14, -8);
+        ctx.drawImage(sprite, -w * 0.5, -h, w, h);
+
+        // Elemental Katana Crescent Arc
+        ctx.save();
+        ctx.strokeStyle = skin.colors?.spark || '#ffd23f';
+        ctx.lineWidth = 4;
+        ctx.shadowColor = skin.colors?.aura || '#ff4d6d';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(w * 0.35, -h * 0.6, 44, -1.2, 1.2);
+        ctx.stroke();
+        ctx.restore();
+
+        this.drawPunchImpact(ctx, w * 0.5, -h * 0.6, 1.4, skin.colors?.aura || '#ffd23f');
       } else if (isAttacking && attackType === 'kick') {
         // Flying Kick angle
         const kickY = -ext * 14;
@@ -254,6 +297,30 @@ export class SkinRenderer {
         const w = 65 * (201 / 245); // ~53px
         ctx.drawImage(this.moves.duck, -w * 0.7, -h, w, h);
       }
+    } else if (attackType === 'katana') {
+      // Katana Omni-Slash Jutsu Stance
+      const h = 88;
+      const w = 88 * (243 / 263);
+      ctx.drawImage(this.moves.kick, -w * 0.5, -h - 6, w, h);
+
+      // Blazing Sword Slash Crescent Arc
+      ctx.save();
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(w * 0.25, -h * 0.62, 44, -1.2, 1.2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(w * 0.25, -h * 0.62, 40, -1.0, 1.0);
+      ctx.stroke();
+      ctx.restore();
+
+      this.drawPunchImpact(ctx, w * 0.52, -h * 0.62, 1.4, '#ffd23f');
     } else if (duckTimer > 0) {
       // =========================================================
       // MOVE 3: DUCK / EVADE (Nawenawa)

@@ -684,6 +684,39 @@ canvas#c {
   box-shadow: 0 0 20px rgba(0, 245, 212, 0.6);
 }
 
+.touch-btn-katana {
+  flex: 0.85;
+  border-color: rgba(255, 210, 63, 0.25);
+  background: rgba(30, 20, 10, 0.6);
+  opacity: 0.55;
+  transition: all 0.2s ease;
+}
+
+.touch-btn-katana.ready {
+  opacity: 1;
+  background: linear-gradient(135deg, rgba(255, 210, 63, 0.35), rgba(214, 47, 47, 0.45));
+  border-color: #ffd23f;
+  box-shadow: 0 0 16px rgba(255, 210, 63, 0.7), inset 0 0 10px rgba(255, 210, 63, 0.4);
+  animation: katanaPulse 1.2s infinite alternate ease-in-out;
+}
+
+.touch-btn-katana:active {
+  transform: scale(0.92);
+  background: rgba(255, 210, 63, 0.5);
+  box-shadow: 0 0 24px rgba(255, 210, 63, 0.9);
+}
+
+@keyframes katanaPulse {
+  from {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(255, 210, 63, 0.5);
+  }
+  to {
+    transform: scale(1.05);
+    box-shadow: 0 0 22px rgba(255, 210, 63, 0.9), inset 0 0 12px rgba(255, 210, 63, 0.6);
+  }
+}
+
 .touch-btn-icon {
   font-size: 20px;
   line-height: 1;

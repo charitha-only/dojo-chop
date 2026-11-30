@@ -100,6 +100,10 @@ export class GameEngine {
     this.attackType = 'punch';
     this.duckTimer = 0;
     this.dodgeCooldown = 0;
+    this.jutsu = 0;
+    this.jutsuActive = false;
+    this.jutsuTimer = 0;
+    this.slashes = [];
     this.level = 1;
     this.levelBanner = null;
     this.magnetTimer = 0;
@@ -173,6 +177,11 @@ export class GameEngine {
     const earnedPoints = (isSpecialKick && !s0.bomb ? 50 : 10) * this.mult * comboMult;
     this.score += earnedPoints;
     this.chops++;
+
+    // Charge Katana Jutsu Rage Meter (+3.5% per normal chop, +8% on powerup blocks)
+    const jutsuGain = (s0.bomb || s0.time || s0.magnet) ? 0.08 : 0.035;
+    this.jutsu = Math.min(1.0, (this.jutsu || 0) + jutsuGain);
+    this.updateTouchBar();
 
     if (this.combo % 10 === 0 && this.combo > 0) {
       audio.playComboChime(this.combo);
@@ -366,6 +375,88 @@ export class GameEngine {
     }
   }
 
+  katanaSlash() {
+    if (this.state !== 'play' || (this.jutsu || 0) < 1.0 || this.jutsuActive) return;
+
+    this.jutsu = 0;
+    this.jutsuActive = true;
+    this.jutsuTimer = 0.85;
+    this.attackType = 'katana';
+    this.energy = 1.0; // Refill survival energy bar to full!
+    this.shake = 35;
+
+    audio.playSwordUnsheath();
+    Haptics.katanaSlash();
+
+    const { TX, SH, GY } = CONFIG.CANVAS;
+
+    // Obliterate 15 tree segments safely with hyper-speed katana slices!
+    const sliceCount = Math.min(15, this.segs.length - 2);
+    for (let i = 0; i < sliceCount; i++) {
+      const sliced = this.segs.shift();
+      const dir = (i % 2 === 0 ? 1 : -1);
+      this.chunks.push({
+        x: TX,
+        y: GY - SH * (i + 1),
+        vx: dir * (380 + Math.random() * 200),
+        vy: -480 - Math.random() * 180,
+        r: 0,
+        vr: dir * (12 + Math.random() * 8),
+        s: sliced
+      });
+
+      // Sparks & wood slice splinters
+      for (let j = 0; j < 5; j++) {
+        this.chips.push({
+          x: TX + (Math.random() - 0.5) * 60,
+          y: GY - SH * (i + 1),
+          vx: (Math.random() - 0.5) * 500,
+          vy: -Math.random() * 450,
+          t: 0.9
+        });
+      }
+
+      this.segs.push(this.gen(this.segs[this.segs.length - 1].b));
+    }
+
+    this.score += 500;
+    this.chops += sliceCount;
+    this.combo += sliceCount;
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+    // Screen Katana Slash Beams across the tree
+    for (let k = 0; k < 7; k++) {
+      this.slashes.push({
+        x1: TX - 130 + Math.random() * 260,
+        y1: GY - 360 + Math.random() * 260,
+        x2: TX - 130 + Math.random() * 260,
+        y2: GY - 80 + Math.random() * 100,
+        t: 0.65 + Math.random() * 0.25,
+        angle: (Math.random() - 0.5) * 0.8
+      });
+    }
+
+    this.texts.push({
+      x: TX,
+      y: GY - 170,
+      t: 1.5,
+      txt: '⚔️ OMNI-SLASH JUTSU! +500',
+      col: '#ffd23f'
+    });
+
+    this.levelBanner = {
+      text: '⚔️ OMNI-SLASH JUTSU! ⚔️',
+      sub: '15 TRUNKS OBLITERATED! +500 BONUS!',
+      timer: 2.8
+    };
+
+    setTimeout(() => {
+      audio.playSwordSlash();
+    }, 180);
+
+    this.updateTouchBar();
+  }
+
   bindInputs() {
     const cv = this.renderer.cv;
     let startY = 0;
@@ -391,13 +482,14 @@ export class GameEngine {
       if (k === 'arrowleft' || k === 'a') this.tap(0, 100);
       else if (k === 'arrowright' || k === 'd') this.tap(CONFIG.CANVAS.W, 100);
       else if (k === 'arrowdown' || k === 's') this.dodge();
-      else if (k === ' ') this.tap(CONFIG.CANVAS.W / 2, 100);
+      else if (k === ' ' || k === 'w' || k === 'arrowup') this.katanaSlash();
     });
 
     // Dedicated Touch Action Buttons for Mobile
     const btnL = document.getElementById('touch-btn-left');
     const btnR = document.getElementById('touch-btn-right');
     const btnD = document.getElementById('touch-btn-dodge');
+    const btnK = document.getElementById('touch-btn-katana');
 
     if (btnL) {
       btnL.addEventListener('pointerdown', (e) => {
@@ -420,6 +512,13 @@ export class GameEngine {
         this.dodge();
       });
     }
+    if (btnK) {
+      btnK.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.katanaSlash();
+      });
+    }
 
     this.updateTouchBar();
   }
@@ -432,6 +531,15 @@ export class GameEngine {
     } else {
       bar.classList.add('hidden');
     }
+
+    const btnK = document.getElementById('touch-btn-katana');
+    if (btnK) {
+      if ((this.jutsu || 0) >= 1.0) {
+        btnK.classList.add('ready');
+      } else {
+        btnK.classList.remove('ready');
+      }
+    }
   }
 
   update(now) {
@@ -440,6 +548,22 @@ export class GameEngine {
     this.clock += dt;
 
     if (this.state === 'play') {
+      // Katana Jutsu active timer
+      if (this.jutsuActive) {
+        this.jutsuTimer -= dt;
+        if (this.jutsuTimer <= 0) {
+          this.jutsuActive = false;
+          this.jutsuTimer = 0;
+          this.attackType = 'punch';
+        }
+      }
+
+      // Decay sword slash visual rays
+      if (this.slashes && this.slashes.length > 0) {
+        this.slashes.forEach(sl => sl.t -= dt);
+        this.slashes = this.slashes.filter(sl => sl.t > 0);
+      }
+
       // Energy depletion increases with chops
       const drainRate = 0.12 + Math.min(this.chops, 220) * 0.0013;
       this.energy -= drainRate * dt;

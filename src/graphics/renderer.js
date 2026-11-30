@@ -435,6 +435,38 @@ export class GameRenderer {
     ctx.fillStyle = isStage2 ? '#ffb703' : '#ad602c';
     game.chips.forEach(p => ctx.fillRect(p.x, p.y, 5, 5));
 
+    // --- 4.5. Cinematic Anime Katana Slash Rays & Dark Vignette ---
+    if (game.jutsuActive || (game.slashes && game.slashes.length > 0)) {
+      ctx.save();
+      // Cinematic dark frame
+      ctx.fillStyle = 'rgba(8, 3, 14, 0.52)';
+      ctx.fillRect(0, 0, W, H);
+
+      // Dynamic Laser Sharp Katana Slices across tree
+      if (game.slashes) {
+        game.slashes.forEach(sl => {
+          ctx.save();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4.5 * Math.min(1, sl.t);
+          ctx.shadowColor = '#ffd23f';
+          ctx.shadowBlur = 20;
+          ctx.beginPath();
+          ctx.moveTo(sl.x1, sl.y1);
+          ctx.lineTo(sl.x2, sl.y2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ff0054';
+          ctx.lineWidth = 2 * Math.min(1, sl.t);
+          ctx.beginPath();
+          ctx.moveTo(sl.x1 + 3, sl.y1);
+          ctx.lineTo(sl.x2 + 3, sl.y2);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+      ctx.restore();
+    }
+
     // --- 5. 3D Character Facing the Tree & Performing 4 Authentic Moves ---
     skinRenderer.drawPlayer(
       ctx,
@@ -496,6 +528,25 @@ export class GameRenderer {
     // Dynamic energy fill
     ctx.fillStyle = this.mixColors('#e03a2f', '#ffd23f', game.energy);
     ctx.fillRect(44, 18, 166 * game.energy, 10);
+
+    // --- Jutsu Rage Charge Meter (Below Energy Bar) ---
+    const jutsuRatio = Math.min(1.0, game.jutsu || 0);
+    const isJutsuReady = jutsuRatio >= 1.0;
+
+    ctx.fillStyle = 'rgba(10, 6, 18, 0.75)';
+    ctx.fillRect(42, 34, 170, 7);
+
+    if (isJutsuReady) {
+      const pulse = 0.8 + Math.sin(game.clock * 14) * 0.2;
+      ctx.fillStyle = `rgba(255, 210, 63, ${pulse})`;
+      ctx.fillRect(44, 35, 166, 5);
+
+      // Jutsu Ready Alert Callout
+      this.drawText('⚔️ KATANA JUTSU READY! [SPACE]', 44 + 83, 49, 9, '#ffd23f');
+    } else {
+      ctx.fillStyle = '#00f5d4';
+      ctx.fillRect(44, 35, 166 * jutsuRatio, 5);
+    }
 
     // Active Multiplier / Power-ups Banner
     let bannerOffset = 230;
