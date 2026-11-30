@@ -27,6 +27,16 @@ export class SkinRenderer {
     this.moves.duck.onload = onLoad;
     this.moves.kick.onload = onLoad;
     this.moves.readyRight.onload = onLoad;
+
+    // Pre-load all authentic character side sprites from roster
+    this.characterSprites = {};
+    CONFIG.SKINS.forEach(s => {
+      if (s.sideSprite) {
+        const img = new Image();
+        img.src = s.sideSprite;
+        this.characterSprites[s.id] = img;
+      }
+    });
   }
 
   drawPlayer(ctx, state, side, punch, overT, clock, punchHand = 0, punchTotal = 0.18, combo = 0, attackType = 'punch', duckTimer = 0) {
@@ -45,6 +55,7 @@ export class SkinRenderer {
 
     const skinId = storage.profile.equippedSkin || 'crimson_shinobi';
     const isShinobi = skinId === 'crimson_shinobi';
+    const currentSkin = CONFIG.SKINS.find(s => s.id === skinId) || CONFIG.SKINS[0];
     const isDead = state === 'over';
     const flash = isDead && Math.floor(overT * 14) % 2 === 0;
 
@@ -63,9 +74,121 @@ export class SkinRenderer {
     if (isShinobi) {
       this.drawShinobiActions(ctx, isAttacking, progress, punchHand, flash, clock, isDead, attackType, duckTimer);
     } else {
+      this.drawCustomCharacter(ctx, currentSkin, isAttacking, progress, punchHand, flash, clock, isDead, attackType, duckTimer);
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Universal Character Renderer for the expanded Shinobi Roster (14 unique heroes)
+   */
+  drawCustomCharacter(ctx, skin, isAttacking, progress, punchHand, flash, clock, isDead, attackType, duckTimer) {
+    ctx.save();
+
+    if (flash) {
+      ctx.filter = `brightness(200%) drop-shadow(0 0 10px ${skin.colors?.aura || '#ffd23f'})`;
+    }
+
+    const sprite = this.characterSprites[skin.id];
+
+    // Dynamic Kinematic Extension (0 -> 1 snappy thrust, hold, recoil)
+    let ext = 0;
+    if (isAttacking) {
+      if (progress < 0.32) {
+        ext = Math.sin((progress / 0.32) * (Math.PI / 2));
+      } else if (progress < 0.6) {
+        ext = 1.0;
+      } else {
+        const rec = (progress - 0.6) / 0.4;
+        ext = Math.cos(rec * (Math.PI / 2));
+      }
+    }
+
+    // Dynamic forward thrust towards tree
+    const lungeX = ext * (attackType === 'kick' ? 18 : 12);
+    ctx.translate(lungeX, 0);
+
+    // Elemental Ambient Glow
+    ctx.save();
+    ctx.shadowColor = skin.colors?.aura || '#ffd23f';
+    ctx.shadowBlur = 10;
+
+    // Draw Character Side Sprite
+    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+      const h = 86;
+      const w = 86 * (sprite.naturalWidth / sprite.naturalHeight);
+
+      if (isDead) {
+        // Fall / Defeat rotation
+        ctx.translate(-w * 0.4, 0);
+        ctx.rotate(0.35);
+        ctx.drawImage(sprite, -w / 2, -h * 0.75, w, h * 0.75);
+      } else if (duckTimer > 0) {
+        // Duck / Evade crouch
+        ctx.scale(1.05, 0.75);
+        ctx.drawImage(sprite, -w * 0.55, -h, w, h);
+
+        // Evasion dash lines
+        ctx.strokeStyle = skin.colors?.aura || '#00f5d4';
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 3; i++) {
+          const trailY = -h * 0.3 - i * 14;
+          ctx.beginPath();
+          ctx.moveTo(-w - 12 - i * 8, trailY);
+          ctx.lineTo(-w + 4, trailY);
+          ctx.stroke();
+        }
+      } else if (isAttacking && attackType === 'kick') {
+        // Flying Kick angle
+        const kickY = -ext * 14;
+        ctx.translate(0, kickY);
+        ctx.rotate(-ext * 0.22);
+        ctx.drawImage(sprite, -w * 0.5, -h, w, h);
+
+        // Elemental Kick Arc
+        if (ext > 0.4) {
+          ctx.save();
+          ctx.strokeStyle = skin.colors?.aura || '#ffd23f';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(w * 0.3, -h * 0.65, 34, -0.6, 0.6);
+          ctx.stroke();
+          ctx.restore();
+          this.drawPunchImpact(ctx, w * 0.45, -h * 0.65, ext * 1.3, skin.colors?.spark || '#ff3366');
+        }
+      } else if (isAttacking) {
+        // Punch Lunge
+        const armThrust = ext * 6;
+        ctx.translate(armThrust, 0);
+        ctx.drawImage(sprite, -w * 0.5, -h, w, h);
+
+        // Elemental Fist Shockwave
+        if (ext > 0.55) {
+          this.drawPunchImpact(ctx, w * 0.42, -h * 0.66, ext, skin.colors?.aura || '#ffd23f');
+        }
+      } else {
+        // Idle ready stance with breathing
+        const breathX = 1 + Math.sin(clock * 5) * 0.015;
+        const breathY = 1 - Math.sin(clock * 5) * 0.015;
+        ctx.scale(breathX, breathY);
+        ctx.drawImage(sprite, -w / 2, -h, w, h);
+
+        // Elemental Foot Aura Sparks
+        const auraColor = skin.colors?.aura || '#ffd23f';
+        ctx.fillStyle = auraColor;
+        for (let i = 0; i < 2; i++) {
+          const sparkAngle = clock * 4 + i * Math.PI;
+          const sx = Math.cos(sparkAngle) * (w * 0.35);
+          const sy = -4 + Math.sin(sparkAngle) * 3;
+          ctx.fillRect(sx, sy, 2.5, 2.5);
+        }
+      }
+    } else {
       this.drawProceduralFallback(ctx, punch, flash, clock);
     }
 
+    ctx.restore();
     ctx.restore();
   }
 

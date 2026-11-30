@@ -152,8 +152,13 @@ export class UIManager {
 
         html += `
           <div class="shop-card ${isEquipped ? 'equipped' : ''}">
-            <div class="shop-card-icon">${skin.icon}</div>
+            <div class="shop-card-avatar-wrap" style="border-color: ${skin.colors?.aura || 'var(--gold)'}">
+              <img src="${skin.avatar || 'assets/avatars/crimson_shinobi.png'}" alt="${skin.name}" class="shop-card-avatar" onerror="this.src='assets/avatars/crimson_shinobi.png'">
+            </div>
             <div class="shop-card-title">${skin.name}</div>
+            <div class="element-pill" style="background: ${skin.colors?.aura ? skin.colors.aura + '28' : 'rgba(255,255,255,0.1)'}; color: ${skin.colors?.text || '#ffd23f'}; border: 1px solid ${skin.colors?.aura || '#ffd23f'}">
+              ${skin.icon} ${skin.elementName || 'Martial'}
+            </div>
             <div class="shop-card-desc">${skin.desc}</div>
             <div class="shop-card-action">
               ${isEquipped 

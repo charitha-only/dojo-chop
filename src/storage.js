@@ -14,7 +14,7 @@ const DEFAULT_PROFILE = {
   version: 1,
   playerId: null,
   username: null,
-  coins: 50, // Starter bonus!
+  coins: 300, // Generous starter bonus for character testing!
   highScore: 0,
   highestCombo: 0,
   totalChops: 0,
@@ -22,7 +22,7 @@ const DEFAULT_PROFILE = {
   runsPlayed: 0,
   equippedSkin: 'crimson_shinobi',
   equippedMap: 'shrine',
-  unlockedSkins: ['crimson_shinobi', 'ronin'],
+  unlockedSkins: ['crimson_shinobi', 'frost_kunoichi'],
   unlockedMaps: ['shrine'],
   achievements: {},
   settings: {
